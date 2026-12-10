@@ -1,14 +1,15 @@
-# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2026-11-18; fresh git clone of 83478ae (v1.5.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7)
-# shipped page sha256 (before the run): 2754419b 3b773da1 989f5b0f (flowchart, owner view, audit) equal the A2 rebuilt hashes below
+# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2026-12-10; fresh git clone of f31fcd4 (v1.6.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7; git 2.55.0)
+# shipped page sha256 (before the run): the owner view and the flowchart specimen equal the A2 rebuilt hashes below (3b773da1, 068db0d1); the shipped audit page (989f5b0f, the origin's frozen edition without the viewer) does NOT: its rebuild is 6e2bb45c (docs/EVIDENCE.md M1)
+## run 1: empty home
 A2 built flowchart-notation-demo.build.mjs exit=0
 A2 built mfp-audit-f3-owner-view-v3.build.mjs exit=0
 A2 built mfp-audit-f3.build.mjs exit=0
-   route stats: l1 17/17 x0/0 155.4ms | l2p 16/16 x0/0 40.9ms | l3i 14/14 x0/0 70.5ms | tsm 19/19 x1/2 120.1ms | txd 23/23 x1/1 201.6ms
-   2754419b4456993657fbb127e0ec59781b790b9c8e29d7abaec4b2d0a6fcac65  flowchart-notation-demo.html
+   route stats: l1 17/17 x0/0 567.1ms | l2p 16/16 x0/0 129.3ms | l3i 14/14 x0/0 168.2ms | tsm 19/19 x1/2 327.9ms | txd 23/23 x1/1 747.8ms
+   068db0d19dbe28b80da450725260823d4bb27f02d3a29c3e1cac19c5aeec31a1  flowchart-notation-demo.html
    3b773da18f914c06b6541c80b6f10ac142a83a7fa6d305c0fa3741d189b47e78  mfp-audit-f3-owner-view-v3.html
-   989f5b0f834203dfab2b83656f4c61f729fbeaa025badf5ffc0c2954f624fc57  mfp-audit-f3.html
+   6e2bb45c44e1f25523cc0181f02ae03d95aa08185ea3824c3906f38899ba91f2  mfp-audit-f3.html
 A2 without tools/archdiag exit=1: Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<scratch>\tools\archdiag\index.mjs' imported from <scratch>\view-pages\diagram-authoring\mfp-audit-f -> ok
-A1 run1=989f5b0f8342 run2=989f5b0f8342 (must equal) | label-mutant=09286b267fd1 (must differ) -> ok
+A1 run1=6e2bb45c44e1 run2=6e2bb45c44e1 (must equal) | label-mutant=5482fd444ac3 (must differ) -> ok
 A3 valid exit=0 | dangling-to exit=1: if (!byId[e[end]]) throw new Error(`route(): ${view.id}/${e.id}.${end} "${e[end]}" resolves to no node/container in this view`); -> ok
 A4 actor=human exit=0 | actor=robot exit=1: if (schemaProblems.length) throw new Error('SCHEMA FAILED:\n- ' + schemaProblems.join('\n- ')); -> ok
 A5 shipped exit=0 (see A3) | edge type -> undefined marker exit=1: throw new Error(`DEFS FAILED: edge type "${type}" references undefined marker #${st.marker}`); -> ok
@@ -16,7 +17,24 @@ A7 shipped exit=0 (contrast: 0 fail, 1 warn (text AA 4.5:1 = FAIL; edge graphics
 A10 selftest exit=0 ok-lines=52 other-lines=0: calibration: PASS — every check separated its known-true from its known-false input -> ok
 A11 shipped owner view exit=1 (1 = WARN only) | path-injected exit=2 -> ok
 A13 selftest exit=0 (calibration: PASS) | shipped page exit=0 WARN=0, build WARN=0 | one-column page exit=1 WARN=5 single-line=5 | pill->包含 contain-edge=1 -> ok
-A14 rev1 exit=0 layout WARN=201 sha=989f5b0f8342 | rev2 exit=0 layout WARN=105 sha=a6be8a7eea86 -> ok
+A14 rev1 exit=0 layout WARN=201 sha=6e2bb45c44e1 | rev2 exit=0 layout WARN=105 sha=82d28840063d -> ok
 A15 envelope exit=0: SELFTEST PASS (envelope.mjs) | anchors exit=0: SELFTEST PASS (anchors.mjs) -> ok
-A16 flow-selftest exit=0 ok-cases=58 | hops (shipped) exit=0 bare-crossing=0 sha=989f5b0f8342 | plain pin exit=0 bare-crossing=2 sha=eb74d79fc6e1 -> ok
+A16 flow-selftest exit=0 ok-cases=58 | hops (shipped) exit=0 bare-crossing=0 sha=6e2bb45c44e1 | plain pin exit=0 bare-crossing=2 sha=d60e39f64b77 -> ok
 A17 selftest exit=0: clearance selftest: 51/51 | clear page exit=0 warnings=0 | pre-clearance page exit=1 warnings=141 -> ok
+# run 1 exit 0, 13 of 13 controls ok
+## run 2: empty home, optional dependencies blocked (the controls import no third-party package and start no optional executable; the blocked names are the ones the maintainer tools use: Python package playwright and numpy, executable ffmpeg)
+# probe (the maintainer's block_imports.py --probe --block playwright,numpy --hide-exe ffmpeg):
+#   block_imports: python modules blocked ['playwright', 'numpy']; executables hidden ['ffmpeg']
+#   probe playwright: BLOCKED (want BLOCKED) -> ok
+#   probe numpy: BLOCKED (want BLOCKED) -> ok
+#   probe json: IMPORTED (want IMPORTED) -> ok
+# node modules: no control loads one (viewer-check.mjs needs Playwright and is not run by run_controls.py); nothing to block
+A2 built flowchart-notation-demo.build.mjs exit=0
+A2 built mfp-audit-f3-owner-view-v3.build.mjs exit=0
+A2 built mfp-audit-f3.build.mjs exit=0
+   route stats: l1 17/17 x0/0 455.8ms | l2p 16/16 x0/0 112.4ms | l3i 14/14 x0/0 240.2ms | tsm 19/19 x1/2 391.4ms | txd 23/23 x1/1 689.3ms
+   068db0d19dbe28b80da450725260823d4bb27f02d3a29c3e1cac19c5aeec31a1  flowchart-notation-demo.html
+   3b773da18f914c06b6541c80b6f10ac142a83a7fa6d305c0fa3741d189b47e78  mfp-audit-f3-owner-view-v3.html
+   6e2bb45c44e1f25523cc0181f02ae03d95aa08185ea3824c3906f38899ba91f2  mfp-audit-f3.html
+# run 2: the remaining 13 control lines (A2 without tools/archdiag ... A17) are character-identical to run 1 (diffed, 0 differences); only the route stats timings above differ
+# run 2 exit 0, 13 of 13 controls ok
