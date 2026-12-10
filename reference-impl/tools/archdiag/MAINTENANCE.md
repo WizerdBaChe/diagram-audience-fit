@@ -16,6 +16,16 @@ is a property of these assets, event-triggered — not a schedule.
   node ~/.claude/tools/archdiag/m1.mjs --restore
   ```
 
+  Run it from the MAIN checkout (`~/.claude`), after the branch has merged, never
+  from a linked worktree (`.claude/worktrees/<name>`): a build script derives its
+  `OUT` from its own `import.meta.url`, and the envelope records that path in
+  `output` (part of the "unchanged" check since 2026-12-01), so a run from a worktree
+  rewrites every envelope it touches to the worktree path and reports them all
+  changed. The first main-checkout run after landing a page that was built in a
+  worktree reports that one envelope changed (its `output` corrected to the main
+  path); commit it, and the next run is the no-op. In the worktree, check by the
+  selftests and by rebuilding only the pages you edited.
+
   Must exit 0 (every folder `ok`). The folder list is derived, not kept by
   hand: every folder an archview envelope's `output` names (system-hmi
   discovery, so out-of-tree pages such as tg-outpost are included) plus
@@ -256,7 +266,7 @@ surface values against a snapshot of themselves.
   `diagram`. Receipt `0a3c67de9faf18700cff570a93ddced40a65fe0180ac9c6ef9e6b01a110eba6a`
   → `5fdd1dc70ad1b6abb5b5cc720f6161f73f27baea86d7126d2842f3f3701c2bea`
   (32868 → 32894 bytes). Now all 11 built pages declare a class. Dated measurement records under
-  `view-pages/diagram-authoring/*-measurement.md` keep their historical receipts.
+  `view-pages/diagram-authoring/_notes/*-measurement.md` keep their historical receipts.
 
 ## Log — 2026-10-19: topology-readability warnings (`topology.mjs`)
 
@@ -682,6 +692,109 @@ legibility router, already-issued pages (tg-outpost included) are not redrawn.
   provenance hash `63e6…`, which matches no committed canonical state (owner ruling pending).
 - **Readers**: notation-precision §2 bullet and presentational-view R16 (M7 reach rule).
   Public pack: diagram-audience-fit v1.5.0 (with proposal items 甲3, 甲4).
+
+## Log — 2026-11-28: view-pages folder tidy (user rulings T1–T4, close-out sheet)
+
+- **Notes moved**: the eight analysis notes now live in
+  `view-pages/diagram-authoring/_notes/`; every path citer was updated (this file's
+  glob, README, `index.mjs`, the trigger-probe suite, two build headers).
+- **Archived** to `archive/2026-11-28-diagram-folder-tidy/` (untracked, with a NOTE):
+  `cpo-architecture-v1.html` and the threads-muse-flowcharts-redraw page, build and
+  envelope. M1 no longer rebuilds the threads page.
+- **Kept**: `flowchart-notation-demo` stays; it is the flowchart regression sample M1
+  rebuilds and the source of the public pack's copy.
+- **Superseded views**: a build declares `archview.supersedes: [<envelope id>]`;
+  `envelope.mjs` `markSuperseded()` writes `superseded_by` into the older envelope and
+  `archviews.freshness` lists it as superseded, not aged.
+- **Superseded markers, follow-up**: `clearSuperseded()` removes a `superseded_by` the build no
+  longer justifies (G7); `index.mjs --selftest` covers the ghost-id preflight (G11); a duplicate
+  id in `supersedes` counts once. M1 on the floor: 23 builds, 0 changed.
+- **Scope count**: optional `archview.scope {repo, paths}`; the freshness point prints
+  `files changed since verified_at: N` as information only, never a level.
+
+## Log — 2026-11-28 (later): in-figure viewer, default on; 19 pages re-issued
+
+- **Trigger (owner, session d5253728)**: on commit-gates-flow-v1 the figure could not be
+  enlarged; browser zoom grew the whole page while the figure stayed fitted to its width.
+  Asked as a template-level fix and the new drawing norm, pointing at facet-layer-arch-v1's
+  pan/zoom stage as an acceptable shape.
+- **Change (`emit.mjs`)**: `pageHtml({ viewer = true })` wraps each `svg.dia` in
+  `.fig > .stage` under a zoom bar (－, readout, ＋, 符合畫面, 全螢幕, one hint line).
+  Ctrl/⌘ + wheel and a touchpad pinch zoom THIS figure about the pointer (scale 1-8,
+  translate clamped so the figure always covers its frame); a plain wheel still scrolls the
+  page. This differs from facet-layer on purpose: that page is a full-screen viewer, while
+  archdiag pages carry long tables below each full-width figure, where a plain-wheel zoom
+  traps page scrolling (ledger row, model decision). A drag pans once zoomed (mouse, pen or
+  one finger; a zoomed stage takes `touch-action: none`), a ctrl wheel during a drag is
+  ignored, print drops the zoom, and only the figure that left full screen resets.
+  Input work is coalesced into one animation frame; layout is read in
+  the frame before the write or at gesture start (`rules/web-interaction-performance.md`).
+  The transform is CSS on the svg element, never an attribute inside the scene
+  (selfcheck precondition #1), and `getBBox` stays in user units.
+- **Byte discipline**: `viewer: false` emits the old bytes. Evidence: with the default
+  flipped to false, all 19 rebuilt pages matched main byte for byte; with it on, stripping
+  the viewer CSS, script and wrapper from each new page gives main's bytes (20 builds, 0
+  other change; re-run after the review fixes). The viewer-off run was not repeated after
+  the review fixes: they touch only the viewer-on strings. selfcheck.mjs untouched, so M2
+  does not apply. M6 not run: nothing inside the SVG changed and the sweep measures label
+  pairs in user units, which the outer container cannot move.
+- **New check `viewer-check.mjs`** (behaviour on built pages) — 19 pages PASS. Calibrated
+  on five negatives: the old commit-gates page fails `structure`; a copy whose wheel
+  handler ignores ctrl fails `plain-wheel` (the first version of that check wheeled DOWN,
+  which a clamp at scale 1 hides, so it passed the mutant; it now wheels up, and also
+  down, requiring the page to scroll); a copy that prevents every wheel fails
+  `plain-wheel` (2 prevented); a copy that zooms about the corner fails `anchor` (380.5
+  user units of drift); a copy whose buttons zoom about the origin fails `button`.
+- **Non-author review** (sonnet code-reviewer, read-only): 0 BLOCK, 8 SHOULD-FIX, all
+  taken. The check was strengthened first and failed the unfixed page 6 times (touch,
+  wheel-in-drag, clamp, print, fullscreen-drag, console TypeError): a zoomed figure
+  printed as its crop; leaving full screen mid-drag threw on a null frame size and left
+  the drag on; a ctrl wheel mid-drag jumped the figure; touch could zoom by button but not
+  pan; the plain-wheel, clamp and button checks could pass a broken viewer; a transform in
+  exponent form read as zero. Also taken from its NITs: only the figure that left full
+  screen resets, the full-screen button shows only when `document.fullscreenEnabled` and a
+  refusal hides it with a console error, a resize while the pane is hidden no longer
+  zeroes the pan, `role="group"` instead of a toolbar without arrow keys, the readout is
+  not a live region, and fixed sleeps became two-frame waits. Touch pan is checked by its
+  CSS only (`touch-action: none` when zoomed); no finger drag was simulated.
+- **Re-issued (owner-requested bump, D-043)** — every in-tree page that builds through
+  `index.mjs`; the retired mfp-audit-f3 was rebuilt by the run and restored, not re-issued.
+  Envelopes unchanged (they carry no page hash):
+
+| artifact | sha256 before | sha256 after | bytes |
+|---|---|---|---|
+| claude-home-audit-f1 | d613ccd08c34… | c7b4395ea672… | 124854 → 132414 |
+| commit-gates-flow-v1 | 295c56a9c34c… | ebeb30432f91… | 133811 → 140794 |
+| deck-medium-flow-v1 | 0fc47c2ec282… | 45cc5ca90d32… | 70426 → 76925 |
+| design-axes-roster-flow-v1 | bb6c591d8e4c… | 7383db888cd0… | 101856 → 109433 |
+| dit-audit-f1 | 541c5bb2fa3a… | 4fe3c441ac83… | 74477 → 81884 |
+| feedback-pool-audit-f1 | e418a7a0cca9… | 532d0ccb7b3a… | 78232 → 84665 |
+| flowchart-notation-demo | 2754419b4456… | 068db0d19dbe… | 25077 → 30407 |
+| health-checks-audit-f1 | 54d20bb70c62… | 10ba366c1bb4… | 61177 → 67062 |
+| hook-spine-audit-f1 | 65283f90c382… | 2cecee3438be… | 170349 → 178678 |
+| memory-compaction-audit-f2 | 4ab057e01c33… | 5e4b3e7d553b… | 191012 → 198114 |
+| memory-system-audit-f1 | 404597fecf6a… | c7f14c6a2fa8… | 57435 → 63344 |
+| monitoring-audit-f1 | 2231431eeb72… | 95d2cf0d6b02… | 70131 → 76052 |
+| mvlab-sync-audit-f1 | 760c44f7a32f… | e34429c2fe39… | 38991 → 44326 |
+| record-lifecycle-flow-v1 | 7e4fc9e9915f… | 4eb3cb9516be… | 103960 → 112175 |
+| recovery-paths-audit-f1 | cbdf48318999… | 1763919d609b… | 123130 → 130198 |
+| rules-skills-reach-audit-f1 | 6222cdde8332… | 9eb3ade38316… | 128396 → 136015 |
+| shared-design-layer-audit-f1 | 7ee457ce1f09… | 220eb6d05541… | 105517 → 112621 |
+| snapshots-audit-f1 | 580efe2a40c4… | dc994a8e78c4… | 74442 → 80886 |
+| system-hmi-audit-f1 | b6cb5591a18c… | ea9e0abba886… | 70028 → 77052 |
+
+- **Not covered**: the six `*-owner-view` pages and archdiag-capability-set-v1 do not
+  build through `pageHtml`; facet-layer-arch-v1 has its own viewer.
+- **M1 after landing**: the three out-of-tree pages (line-reply-agent
+  `docs/architecture/` dc-line-audit-f1 and reference-design; the obsidian vault's
+  cc-telegram-router-audit-f1) import this library by absolute path, so M1 reports them
+  changed until each is rebuilt in its own repository. Owner ruling 2026-11-28 (s:d5253728,
+  「既往不咎，再次有必要重建時才把舊的刷掉重做」): they are not re-issued for the viewer;
+  each gets it when it next needs a rebuild for its own reasons, and M1's "changed" for
+  these three is expected until then, not a regression to chase.
+- **visual_review: passed (owner, 2026-11-28, s:d5253728, 「視覺驗過」)**;
+  correction_rounds: 1 (the review-fix round before landing). Touch pan is still checked
+  by CSS only.
 
 ## Review-when
 

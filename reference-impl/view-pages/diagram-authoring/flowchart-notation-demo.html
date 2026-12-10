@@ -27,6 +27,17 @@
   #geoDetail { font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; max-height: 320px; overflow: auto; }
   .legendbar { font-size: 12px; color: #334155; padding: 6px 16px; border-bottom: 1px solid #e2e8f0; }
   @media (max-width: 760px) { main table { display: block; overflow-x: auto; } main td, main th { overflow-wrap: anywhere; min-width: 6em; } .note { overflow-wrap: anywhere; } }
+  .zoombar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 4px 16px; font-size: 12px; color: #475569; }
+  .zoombar button { font: inherit; min-width: 32px; padding: 3px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; cursor: pointer; }
+  .zoombar output { min-width: 3.5em; text-align: center; font-variant-numeric: tabular-nums; color: #0f172a; }
+  .stage { overflow: hidden; }
+  .stage svg.dia { transform-origin: 0 0; }
+  .stage.zoomed { cursor: grab; touch-action: none; }
+  .stage.drag { cursor: grabbing; user-select: none; }
+  .fig:fullscreen { background: #fff; display: flex; flex-direction: column; }
+  .fig:fullscreen .stage { flex: 1; min-height: 0; }
+  .fig:fullscreen svg.dia { height: 100%; max-height: none; }
+  @media print { .zoombar { display: none; } .stage svg.dia { transform: none !important; } }
 </style>
 </head>
 <body>
@@ -43,7 +54,13 @@
 
 <section class="pane on" id="pane-flow">
   <p class="note">交一張圖之前要走哪幾步、哪一步沒過要退回哪裡？　宣告：主流程由上往下；紅色虛線＝未通過退回；細虛線＝旁註，不是步驟；1 處交叉以跳線畫出</p>
-  <svg class="dia" data-view="flow" viewBox="0 0 840 776" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-flow d-flow">
+  <div class="fig">
+  <div class="zoombar" role="group" aria-label="繪圖交付流程（示範：流程圖符號＋跳線）：縮放">
+    <button type="button" data-z="out" aria-label="縮小">－</button><output aria-live="off">100%</output><button type="button" data-z="in" aria-label="放大">＋</button>
+    <button type="button" data-z="fit">符合畫面</button><button type="button" data-z="full">全螢幕</button>
+    <span>Ctrl＋滾輪或觸控板雙指縮放這張圖；放大後拖曳平移</span>
+  </div>
+  <div class="stage"><svg class="dia" data-view="flow" viewBox="0 0 840 776" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-flow d-flow">
     <title id="t-flow">繪圖交付流程（示範：流程圖符號＋跳線）</title>
     <desc id="d-flow">交一張圖之前要走哪幾步、哪一步沒過要退回哪裡？</desc>
     <g class="scene"><path d="M360 72 L360 112" fill="none" stroke="#0f172a" stroke-width="1.6"  marker-end="url(#mFill)" class="edge" data-edge="f1" data-from="S" data-to="P1" data-pts="360,72,360,112"  />
@@ -76,7 +93,8 @@
 <text class="lbl" x="600" y="524" font-size="11" fill="#334155" text-anchor="middle">否：回第 2 步</text>
 <rect class="pillbg" x="693" y="231" width="86" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/>
 <text class="lbl" x="736" y="244" font-size="11" fill="#334155" text-anchor="middle">補完回第 1 步</text></g>
-  </svg>
+  </svg></div>
+  </div>
 </section>
 <main>
   <h2>圖例</h2><table><thead><tr><th>畫法</th><th>意思</th><th>archdiag 寫法</th></tr></thead><tbody><tr><td>膠囊形</td><td>起點／終點 (terminator)</td><td>term</td></tr><tr><td>方框</td><td>步驟 (process)</td><td>proc</td></tr><tr><td>菱形</td><td>判斷 (decision)：線只從四個頂點進出，每個出口標條件</td><td>decision</td></tr><tr><td>無框文字＋細虛線</td><td>旁註 (annotation)：說明，不是步驟</td><td>note + annot</td></tr><tr><td>紅色虛線箭頭</td><td>未通過退回 (loop-back)：顏色＋虛線雙重標示</td><td>warn</td></tr><tr><td>線上的小半圓</td><td>跳線 (line hop)：兩條線只是經過、沒有相接；水平的那條跳</td><td>crossingStyle: 'hop'</td></tr><tr><td>實心圓點</td><td>接點 (junction)：線真的接在一起（本圖沒有）</td><td>自動產生</td></tr></tbody></table>
@@ -280,6 +298,87 @@
     detail.textContent = JSON.stringify(diags, null, 1) + '\n---\n' + stats.join('\n') + '\n' + receiptLine;
     console.error('geometry diagnostics', diags);
   }
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  const MAX = 8;
+  document.querySelectorAll('.fig').forEach((fig) => {
+    const stage = fig.querySelector('.stage'), svg = stage.querySelector('svg.dia'), out = fig.querySelector('.zoombar output');
+    const full = fig.querySelector('[data-z="full"]');
+    const st = { k: 1, x: 0, y: 0 };
+    let box = null, frame = 0, wheel = null, drag = null, move = null, isFull = false;
+    const measure = () => { box = { w: stage.clientWidth, h: stage.clientHeight }; };
+    const clamp = () => {
+      if (!box) measure();
+      if (st.k < 1.001) st.k = 1;
+      st.k = Math.min(MAX, st.k);
+      st.x = Math.min(0, Math.max(box.w * (1 - st.k), st.x));
+      st.y = Math.min(0, Math.max(box.h * (1 - st.k), st.y));
+    };
+    const write = () => {
+      svg.style.transform = st.k === 1 ? '' : 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.k + ')';
+      stage.classList.toggle('zoomed', st.k > 1);
+      out.textContent = Math.round(st.k * 100) + '%';
+    };
+    const zoomAt = (f, px, py) => {
+      const k = Math.min(MAX, Math.max(1, st.k * f));
+      st.x = px - (px - st.x) * k / st.k; st.y = py - (py - st.y) * k / st.k; st.k = k; clamp();
+    };
+    const reset = () => { st.k = 1; st.x = 0; st.y = 0; };
+    const stop = () => { drag = null; move = null; stage.classList.remove('drag'); };
+    const tick = () => {
+      frame = 0;
+      if (wheel) { const r = stage.getBoundingClientRect(); measure(); zoomAt(wheel.f, wheel.cx - r.left, wheel.cy - r.top); wheel = null; }
+      if (drag && move) { st.x = drag.x + move.cx - drag.cx; st.y = drag.y + move.cy - drag.cy; move = null; clamp(); }
+      write();
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(tick); };
+    stage.addEventListener('wheel', (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      if (drag) return;
+      const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      wheel = { f: (wheel ? wheel.f : 1) * Math.exp(-d * 0.002), cx: e.clientX, cy: e.clientY };
+      schedule();
+    }, { passive: false });
+    stage.addEventListener('pointerdown', (e) => {
+      if (drag || st.k === 1 || e.button !== 0) return;
+      measure(); wheel = null; drag = { x: st.x, y: st.y, cx: e.clientX, cy: e.clientY };
+      stage.setPointerCapture(e.pointerId); stage.classList.add('drag');
+    });
+    stage.addEventListener('pointermove', (e) => { if (drag) { move = { cx: e.clientX, cy: e.clientY }; schedule(); } });
+    stage.addEventListener('pointerup', (e) => {
+      if (!drag) return;
+      st.x = drag.x + e.clientX - drag.cx; st.y = drag.y + e.clientY - drag.cy; clamp(); write(); stop();
+    });
+    stage.addEventListener('pointercancel', stop);
+    if (!(document.fullscreenEnabled && fig.requestFullscreen)) full.hidden = true;
+    fig.querySelector('.zoombar').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b === full) {
+        const p = document.fullscreenElement ? document.exitFullscreen() : fig.requestFullscreen();
+        if (p && p.catch) p.catch((err) => { full.hidden = true; console.error('archdiag viewer: full screen refused:', err && err.message); });
+        return;
+      }
+      stop(); measure();
+      if (b.dataset.z === 'fit') reset();
+      else zoomAt(b.dataset.z === 'in' ? 1.25 : 0.8, box.w / 2, box.h / 2);
+      write();
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const on = document.fullscreenElement === fig;
+      if (on === isFull && !drag) return;
+      isFull = on; stop(); wheel = null; box = null; reset(); write();
+      full.textContent = on ? '離開全螢幕' : '全螢幕';
+    });
+    window.addEventListener('resize', () => {
+      box = null;
+      if (st.k > 1 && stage.clientWidth) { clamp(); write(); }
+    });
+  });
 })();
 </script>
 </body>

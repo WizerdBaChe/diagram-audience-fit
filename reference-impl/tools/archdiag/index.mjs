@@ -4,16 +4,19 @@
 // → deterministic page emission → write + sha256 receipt line.
 // Contract: identical input (views + doc + sections + notes) => identical
 // bytes (receipt-friendly). Provenance: S1 of
-// view-pages/diagram-authoring/selfbuild-scope-eval-2026-08-28.md.
+// view-pages/diagram-authoring/_notes/selfbuild-scope-eval-2026-08-28.md.
 
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import { validateViews } from './schema.mjs';
 import { buildAsserts, a11yAsserts } from './asserts.mjs';
 import { pageHtml, DEFS, EDGE } from './emit.mjs';
 import { topologyWarnings, fromViews } from './topology.mjs';
 import { layoutWarnings } from './layout.mjs';
-import { validateDeclaration, writeEnvelope } from './envelope.mjs';
+import { validateDeclaration, writeEnvelope, markSuperseded, checkSuperseded, clearSuperseded } from './envelope.mjs';
 import { resolveAnchors, formatFailures } from './anchors.mjs';
 
 // opts.write === false: run every check and return the result, but write
@@ -79,6 +82,9 @@ export function build(opts) {
     const sha256 = crypto.createHash('sha256').update(html).digest('hex');
     return { html, bytes: Buffer.byteLength(html, 'utf8'), sha256, topology, layout, envelope: null, anchors };
   }
+  // archview.supersedes is validated BEFORE any bytes are written (a ghost or already-superseded id throws
+  // on a clean tree, not after the page and envelope landed); markSuperseded below re-checks and writes.
+  if (archview && archview.supersedes) checkSuperseded({ outPath, supersedes: archview.supersedes });
   let before = null;
   try { before = fs.readFileSync(outPath, 'utf8'); } catch { /* first build */ }
   fs.writeFileSync(outPath, html, 'utf8');
@@ -96,6 +102,18 @@ export function build(opts) {
         '— system-hmi cannot see this view; pass archview:{covers,verifiedAt} (or archview:false for a page that is not an audit view)');
     else if (envelope.written) console.log('archview envelope', envelope.reason + ':', envelope.path);
     if (envelope.notice) console.log(envelope.notice);
+    // archview.supersedes (2026-11-28): the older envelopes are written FROM this build's declaration
+    if (archview && archview.supersedes) {
+      for (const r of markSuperseded({ outPath, supersedes: archview.supersedes }))
+        if (r.written) console.log('archview superseded_by written into', r.id);
+    }
+    // G7: a marker this build wrote earlier for an id it no longer lists is removed (a declaration without `supersedes`
+    // clears all its own). A build with NO archview declaration (undefined/null: the refresh or undeclared path) knows
+    // nothing about what it supersedes and clears nothing.
+    if (archview && typeof archview === 'object') {
+      for (const r of clearSuperseded({ outPath, supersedes: archview.supersedes || [] }))
+        console.log('archview superseded_by removed from', r.id);
+    }
   }
   const sha256 = crypto.createHash('sha256').update(html).digest('hex');
   // bytes = ENCODED length (utf8), never html.length: the string length counts
@@ -107,3 +125,53 @@ export function build(opts) {
   console.log('written:', outPath, bytes, 'bytes; schema + build-time asserts + a11y passed; sha256', sha256);
   return { html, bytes, sha256, topology, layout, envelope, anchors };
 }
+
+// `node index.mjs --selftest` (also run by `node envelope.mjs --selftest`) — the controls that need the real
+// build() path (2026-11-28): the supersedes preflight (G11) and the stale-marker removal wiring (G7).
+function selftest() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archdiag-idx-'));
+  const fails = [];
+  const ok = (cond, msg) => { if (!cond) fails.push(msg); };
+  const log = console.log;
+  console.log = () => {};
+  try {
+    const nd = (id, x) => ({ id, kind: 'proc', x, y: 88, w: 48, h: 32, t: id, ev: 'selftest' });
+    const views = [{ id: 'v', title: 'v', subtitle: 'v?', declared: ['selftest'], vb: [400, 200], nodes: [nd('a', 40), nd('b', 312)],
+      edges: [{ id: 'e', type: 'trans', from: 'a', to: 'b', pts: [[88, 104], [312, 104]], ev: 'selftest' }] }];
+    const opts = (name, archview) => ({ outPath: path.join(dir, name), views, archview,
+      doc: { title: 't', h1: 't', legendbar: '', footerNote: '' }, sections: [] });
+    const decl = { covers: { subsystems: ['sa'] }, verifiedAt: '2026-10-01' };
+    const has = (f) => fs.existsSync(path.join(dir, f));
+    const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8');
+    // G11: a ghost id in supersedes throws BEFORE the page or its envelope is written
+    let msg = '';
+    try { build(opts('succ.html', { ...decl, supersedes: ['archview-ghost'] })); } catch (e) { msg = e.message; }
+    ok(msg.includes('missing or unreadable'), `ghost supersedes id must throw "missing or unreadable", got "${msg}"`);
+    ok(!has('succ.html') && !has('archview-succ.snapshot.json'),
+      `a rejected supersedes must leave no page and no envelope (page ${has('succ.html')}, envelope ${has('archview-succ.snapshot.json')})`);
+    // positive control: the same fixture without the ghost does build, so the two assertions above can fail
+    build(opts('old.html', decl));
+    build(opts('succ.html', decl));
+    ok(has('succ.html') && has('archview-succ.snapshot.json'), 'positive control: the fixture builds a page and an envelope');
+    const pristine = read('archview-old.snapshot.json');
+    // G7: the build that names `old` marks it; the same build no longer naming it clears it, byte for byte
+    build(opts('succ.html', { ...decl, supersedes: ['archview-old'] }));
+    ok(JSON.parse(read('archview-old.snapshot.json')).superseded_by === 'archview-succ', 'build() with supersedes marks the older envelope');
+    build(opts('succ.html', decl));
+    ok(read('archview-old.snapshot.json') === pristine,
+      `build() without supersedes removes its own stale marker (bytes restored: ${read('archview-old.snapshot.json') === pristine})`);
+    // a build with NO archview declaration (the refresh path) knows nothing about supersession: the marker survives
+    build(opts('succ.html', { ...decl, supersedes: ['archview-old'] }));
+    build(opts('succ.html', undefined));
+    const kept = JSON.parse(read('archview-old.snapshot.json')).superseded_by;
+    ok(kept === 'archview-succ', `build() with no archview declaration keeps the marker (superseded_by: ${kept})`);
+  } finally {
+    console.log = log;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  if (fails.length) { console.log('SELFTEST FAIL\n- ' + fails.join('\n- ')); process.exit(2); }
+  console.log('SELFTEST PASS (index.mjs)');
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))
+    && process.argv.includes('--selftest')) selftest();

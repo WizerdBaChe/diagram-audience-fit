@@ -13,7 +13,7 @@ consumer and by the precision the claim needs — never by drawing convenience.
 | Interactive deliverable (pan/zoom, layer toggles, hover detail, drill-down) | self-contained HTML + inline SVG/JS | full | as SVG + interaction checks via DOM-state asserts |
 | Shareable page (teammates, later reference) | Artifact (publish the HTML) | full | as HTML; page mechanics per artifact-design / artifact-diagramming |
 | Editable deck the user will present/annotate | PPTX via anthropic-skills:pptx | full (EMU coordinates) | script-data asserts + one thumbnail render + user gate |
-| Print/export (PDF, PNG) | rendered FROM the HTML/SVG | inherits source | verify the source, then one export spot-check |
+| Print/export (PDF, PNG) | rendered FROM the HTML/SVG | inherits source | verify the source, then the «Raster export» size check below (a PNG under it is a FAIL) |
 
 ## Size presets (viewBox × type ramp) — declare one at Step 1, never resize text to fit
 
@@ -64,7 +64,8 @@ view at the Step 1 hierarchy rule), never its type size.
   same delivery runs `~/.claude/tools/page-fill-gate/fill_gate.py` on the
   file with `<html data-page-class="diagram">` declared — a centred container
   with symmetric margins passes, a left-anchored cap (`max-width` without
-  `margin:auto`, as in cpo-architecture-v1) fails; containment says "not too
+  `margin:auto`, as in the archived cpo-architecture-v1 page,
+  `archive/2026-11-28-diagram-folder-tidy/`) fails; containment says "not too
   wide", the fill-gate says "not left-hugging".
 - **PPTX**: native shapes + **connectors bound to shape anchors** (they
   survive the user moving boxes — the point of an editable deck). One
@@ -109,6 +110,22 @@ Reference builds: `view-pages/diagram-authoring/monitoring-audit-f1.build.mjs`
 (hand-routed pts, frozen receipts). mfp-audit-f3 is retired (M1 skips its
 build) but stays in place as the public pack's worked example; prism-audit-f2
 moved to `archive/2026-11-18-diagram-cleanup/`.
+
+## Raster export (PNG for chat, posts, slides)
+
+A raster export is rendered at a scale fixed against the diagram's own
+viewBox, never at whatever size the page's CSS gives it in the current
+viewport. Resolution outranks file size (user ruling 2026-11-26:
+「解析度要高，比圖檔大小重要」).
+- Before the element screenshot, set each `svg.dia` to `max-height:none`
+  and `width/height = viewBox × 2` (× 3 when the target platform shrinks
+  uploads, as social posts do), with a viewport wide enough to hold it.
+- Size check (determinable, FAIL): exported PNG width ≥ 2 × viewBox width.
+  A smaller file is a failed export, not a spot-check note.
+- Excuse answered: "the screenshot looked fine". A thumbnail hides 5 px
+  text. 2026-11-26: `max-height: 78vh` in a 720 px headless viewport cut a
+  1320-high view to 43 %, so 13 px labels shipped at about 5.5 px.
+- Never trade resolution for bytes (JPEG, downscaling) unless the user names a size cap.
 
 ## Source-of-truth & regeneration
 

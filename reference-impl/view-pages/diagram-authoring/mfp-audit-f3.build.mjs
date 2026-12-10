@@ -7,7 +7,7 @@
 // node positions are hand-authored (semantics, D-042); EVERY edge path and
 // pill anchor comes from route() with the 'channel' provider — no hand pts.
 // Measurement columns vs F1/F2 baselines live in
-// view-pages/diagram-authoring/mfp-audit-f3-measurement.md.
+// view-pages/diagram-authoring/_notes/mfp-audit-f3-measurement.md.
 //
 // Branch premise (checked 2026-08-29): main @ 96e6673 (post-brief merged),
 // feat/transcribe-audio 70 commits ahead, NOT merged (six UAT documents

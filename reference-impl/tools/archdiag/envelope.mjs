@@ -104,6 +104,23 @@ export function validateDeclaration(d) {
     p.push('archview.maxVerifyAgeDays must be a positive number');
   if (d.title !== undefined && (typeof d.title !== 'string' || !d.title)) p.push('archview.title must be a non-empty string');
   if (d.anchors !== undefined) p.push(...validateAnchorDecl(d.anchors));
+  // supersedes (2026-11-28): the SUCCESSOR's build names the older views it replaces; markSuperseded()
+  // writes `superseded_by` into their envelopes. The fact is not stored in this page's own envelope.
+  if (d.supersedes !== undefined && !(Array.isArray(d.supersedes) && d.supersedes.length
+      && d.supersedes.every((x) => typeof x === 'string' && SLUG.test(x))))
+    p.push('archview.supersedes must be a non-empty list of envelope ids ([a-z0-9-], e.g. archview-<page>)');
+  // scope (2026-11-28): the repo paths this view describes; archviews.freshness counts the files changed
+  // there since verified_at (info only).
+  if (d.scope !== undefined) {
+    const s = d.scope;
+    if (!s || typeof s !== 'object' || Array.isArray(s)) p.push('archview.scope must be {repo, paths}');
+    else {
+      if (typeof s.repo !== 'string' || !path.isAbsolute(s.repo)) p.push('archview.scope.repo must be an absolute path');
+      if (!(Array.isArray(s.paths) && s.paths.length && s.paths.every((x) => typeof x === 'string' && x && !path.isAbsolute(x))))
+        p.push('archview.scope.paths must be a non-empty list of repo-relative paths');
+      for (const k of Object.keys(s)) if (!['repo', 'paths'].includes(k)) p.push(`archview.scope.${k} is not a known key`);
+    }
+  }
   if (d.viewSet !== undefined) {
     const cur = currentViewSet();
     if (!(Number.isInteger(d.viewSet) && d.viewSet >= 1)) p.push('archview.viewSet must be a positive integer');
@@ -125,7 +142,88 @@ function block(d, anchors) {
     max_verify_age_s: Math.round((d.maxVerifyAgeDays || DEFAULT_MAX_VERIFY_AGE_DAYS) * 86400),
     ...(anchors ? { anchors } : {}),
     ...(d.viewSet !== undefined ? { view_set: d.viewSet } : {}),
+    ...(d.scope !== undefined ? { scope: { repo: d.scope.repo.replace(/\\/g, '/'), paths: [...d.scope.paths] } } : {}),
   };
+}
+
+function writeJsonAtomic(ep, env) {
+  const tmp = ep + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(env, null, 2) + '\n', 'utf8');
+  fs.renameSync(tmp, ep);
+}
+
+/**
+ * Write `superseded_by: <successor view id>` into the envelopes of the views a successor replaces
+ * (archview.supersedes in the successor's build, 2026-11-28). The older envelopes sit beside the
+ * successor's page; an id with no envelope there, a self reference, a view that is already
+ * superseded by another one, or a cycle is a declaration defect and throws before anything is written.
+ * Idempotent: an envelope that already carries the same value is left byte-identical (M1 no-op).
+ * Returns [{id, written}]. `checkSuperseded` is the same validation without writing: build() runs it
+ * BEFORE the page is written, so a defective declaration throws on a clean tree.
+ */
+export function checkSuperseded({ outPath, supersedes }) {
+  const by = viewId(outPath);
+  const dir = path.dirname(path.resolve(outPath));
+  const own = readJson(path.join(dir, by + '.snapshot.json'));
+  const plan = [];
+  const seen = new Set();   // a duplicate id is one envelope: planned, written and reported once
+  for (const id of supersedes) {
+    if (typeof id !== 'string' || !SLUG.test(id)) throw new Error(`ARCHVIEW FAILED: archview.supersedes entry ${JSON.stringify(id)} is not an envelope id ([a-z0-9-])`);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    if (id === by) throw new Error(`ARCHVIEW FAILED: ${by} lists itself in archview.supersedes`);
+    const ep = path.join(dir, id + '.snapshot.json');
+    const env = readJson(ep);
+    if (!env) throw new Error(`ARCHVIEW FAILED: archview.supersedes names ${id}, but ${ep} is missing or unreadable`);
+    if (!env.archview || env.archview.profile !== PROFILE) throw new Error(`ARCHVIEW FAILED: ${ep} carries no ${PROFILE} block`);
+    if (env.superseded_by && env.superseded_by !== by)
+      throw new Error(`ARCHVIEW FAILED: ${id} is already superseded by ${env.superseded_by}; ${by} cannot also supersede it`);
+    if (own && own.superseded_by === id) throw new Error(`ARCHVIEW FAILED: ${by} and ${id} supersede each other`);
+    plan.push({ id, ep, env });
+  }
+  return { by, plan };
+}
+
+export function markSuperseded({ outPath, supersedes }) {
+  const { by, plan } = checkSuperseded({ outPath, supersedes });
+  const out = [];
+  for (const { id, ep, env } of plan) {
+    if (env.superseded_by === by) { out.push({ id, written: false }); continue; }
+    const next = {};
+    for (const [k, v] of Object.entries(env)) { if (k === 'archview') next.superseded_by = by; next[k] = v; }
+    writeJsonAtomic(ep, next);
+    out.push({ id, written: true });
+  }
+  return out;
+}
+
+/**
+ * Remove a stale `superseded_by` (G7, 2026-11-28): every envelope in THIS build's folder whose
+ * `superseded_by` equals this build's view id and whose id is not in the build's current `supersedes`
+ * list loses that one key (the build no longer claims to replace it). An envelope naming another
+ * successor, a file that is not a readable archview-*.snapshot.json, and anything in a sub-folder is
+ * never touched. Same bytes discipline as markSuperseded (JSON.stringify(obj, null, 2) + '\n', only the
+ * key removed); nothing is written when there is nothing to remove (M1 no-op). Returns [{id}] removed.
+ */
+export function clearSuperseded({ outPath, supersedes = [] }) {
+  const by = viewId(outPath);
+  const dir = path.dirname(path.resolve(outPath));
+  const keep = new Set(supersedes);
+  const removed = [];
+  let names;
+  try { names = fs.readdirSync(dir).sort(); } catch { return removed; }
+  for (const name of names) {
+    const m = /^(archview-[a-z0-9-]+)\.snapshot\.json$/.exec(name);
+    if (!m || m[1] === by || keep.has(m[1])) continue;
+    const ep = path.join(dir, name);
+    const env = readJson(ep);
+    if (!env || typeof env !== 'object' || env.superseded_by !== by) continue;
+    const next = {};
+    for (const [k, v] of Object.entries(env)) if (k !== 'superseded_by') next[k] = v;
+    writeJsonAtomic(ep, next);
+    removed.push({ id: m[1] });
+  }
+  return removed;
 }
 
 function readJson(p) {
@@ -147,6 +245,9 @@ export function writeEnvelope({ outPath, decl, changed, title, producer, remedy,
   let av;
   let retired;
   let ttl;
+  // superseded_by is written by the SUCCESSOR's build (markSuperseded), never by this page's own build;
+  // a rewrite of this envelope must not drop it
+  const supersededBy = prev && typeof prev.superseded_by === 'string' && prev.superseded_by ? prev.superseded_by : undefined;
   if (decl) {
     const problems = validateDeclaration(decl);
     if (problems.length) throw new Error('ARCHVIEW FAILED:\n- ' + problems.join('\n- '));
@@ -162,14 +263,22 @@ export function writeEnvelope({ outPath, decl, changed, title, producer, remedy,
   }
   const externalOnly = !(av.covers?.subsystems || []).length && !(av.covers?.projects || []).length;
   const notice = retired || externalOnly ? null : viewSetNotice(av);
-  const same = prev && JSON.stringify(prev.archview) === JSON.stringify(av) && prev.retired === retired && prev.title === ttl;
+  // the recorded output path is part of "unchanged": a page first built in a land worktree and rebuilt from
+  // the main checkout has identical content but a different path, and must be rewritten (feedback tool:archdiag)
+  const output = path.resolve(outPath).replace(/\\/g, '/');
+  // Windows treats `C:\X` and `c:\x` as one place (m1.mjs `norm`, system-hmi envelopes.is_copy), so a case
+  // difference alone must not rewrite the envelope; the stored value keeps the spelling it was written with.
+  // POSIX paths are case-sensitive and are compared as written.
+  const pathKey = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+  const same = prev && JSON.stringify(prev.archview) === JSON.stringify(av) && prev.retired === retired && prev.title === ttl
+    && typeof prev.output === 'string' && pathKey(prev.output) === pathKey(output);
   if (same && !changed) return { path: ep, written: false, reason: 'unchanged', notice };
   const stamp = now.toISOString().replace(/\.\d{3}Z$/, 'Z');
   const env = {
     envelope: ENVELOPE,
     view: viewId(outPath),
     title: ttl,
-    output: path.resolve(outPath).replace(/\\/g, '/'),
+    output,
     producer: producer || { tool: 'tools/archdiag build()', carrier: 'manual' },
     ran_at: stamp,
     result: changed ? 'written' : 'unchanged',
@@ -180,12 +289,11 @@ export function writeEnvelope({ outPath, decl, changed, title, producer, remedy,
     watched_by: WATCHER,
     ...(remedy ? { remedy } : {}),
     ...(retired ? { retired: true } : {}),
+    ...(supersededBy ? { superseded_by: supersededBy } : {}),
     archview: av,
   };
   if (!SLUG.test(env.view)) throw new Error(`ARCHVIEW FAILED: view id ${env.view} is not a slug`);
-  const tmp = ep + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(env, null, 2) + '\n', 'utf8');
-  fs.renameSync(tmp, ep);
+  writeJsonAtomic(ep, env);
   return { path: ep, written: true, reason: decl ? 'declared' : 'refreshed', notice };
 }
 
@@ -257,6 +365,105 @@ async function selftest() {
     r = writeEnvelope({ outPath: path.join(dir, 'empty ext.html'), decl: { covers: { subsystems: ['sa'], external: [] }, verifiedAt: '2026-10-01' }, changed: true, title: 'fx' });
     ok(!('external' in env.archview.covers) && !('external' in JSON.parse(fs.readFileSync(r.path, 'utf8')).archview.covers),
       'no or empty external -> no key (M1 bytes)');
+    // supersedes / scope (2026-11-28): declaration shape, and the older envelopes written FROM the successor's build
+    for (const [bad, needle] of [[{ supersedes: [] }, 'supersedes'], [{ supersedes: ['Not A Slug'] }, 'supersedes'],
+      [{ scope: { repo: 'rel/dir', paths: ['a'] } }, 'scope.repo'], [{ scope: { repo: os.tmpdir(), paths: [] } }, 'scope.paths'],
+      [{ scope: { repo: os.tmpdir(), paths: ['/abs'] } }, 'scope.paths'], [{ scope: { repo: os.tmpdir(), paths: ['a'], x: 1 } }, 'not a known key']])
+      ok(validateDeclaration({ ...good, ...bad }).some((p) => p.includes(needle)), `bad declaration must name "${needle}"`);
+    ok(validateDeclaration({ ...good, supersedes: ['archview-old-a'], scope: { repo: os.tmpdir(), paths: ['a'] } }).length === 0,
+      'good supersedes + scope validate');
+    const dirS = path.join(dir, 'sup');
+    fs.mkdirSync(dirS);
+    const succ = path.join(dirS, 'new.html');
+    for (const n of ['old-a', 'old-b', 'new'])
+      writeEnvelope({ outPath: path.join(dirS, n + '.html'), decl: good, changed: true, title: n });
+    const bytesOf = (n) => fs.readFileSync(path.join(dirS, `archview-${n}.snapshot.json`), 'utf8');
+    const newBytes = bytesOf('new');
+    let res = markSuperseded({ outPath: succ, supersedes: ['archview-old-a', 'archview-old-b'] });
+    const envA = JSON.parse(bytesOf('old-a'));
+    ok(res.every((x) => x.written) && envA.superseded_by === 'archview-new' && !('superseded_by' in JSON.parse(bytesOf('new'))),
+      'markSuperseded writes superseded_by into the older envelopes, not into the successor');
+    ok(Object.keys(envA).indexOf('superseded_by') === Object.keys(envA).indexOf('archview') - 1, 'superseded_by sits just before archview');
+    ok(bytesOf('new') === newBytes, 'the successor envelope bytes are untouched');
+    const once = bytesOf('old-a');
+    res = markSuperseded({ outPath: succ, supersedes: ['archview-old-a'] });
+    ok(!res[0].written && bytesOf('old-a') === once, 'a second run leaves the older envelope byte-identical (M1 no-op)');
+    writeEnvelope({ outPath: path.join(dirS, 'old-a.html'), decl: null, changed: true, now: new Date(Date.now() + 9e6) });
+    ok(JSON.parse(bytesOf('old-a')).superseded_by === 'archview-new', 'the older page rebuilding itself keeps superseded_by');
+    for (const [list, needle] of [[['archview-ghost'], 'missing or unreadable'], [['archview-new'], 'lists itself']])
+      { let t = ''; try { markSuperseded({ outPath: succ, supersedes: list }); } catch (e) { t = e.message; }
+        ok(t.includes(needle), `supersedes ${list} must throw "${needle}"`); }
+    let t2 = '';
+    try { markSuperseded({ outPath: path.join(dirS, 'other.html'), supersedes: ['archview-old-a'] }); } catch (e) { t2 = e.message; }
+    ok(t2.includes('already superseded'), 'a second successor for the same view is refused');
+    const newPath = path.join(dirS, 'archview-new.snapshot.json');
+    fs.writeFileSync(newPath, JSON.stringify({ ...JSON.parse(newBytes), superseded_by: 'archview-old-b' }, null, 2) + '\n', 'utf8');
+    let t3 = '';
+    try { markSuperseded({ outPath: succ, supersedes: ['archview-old-b'] }); } catch (e) { t3 = e.message; }
+    ok(t3.includes('supersede each other'), 'a two-view cycle is refused');
+    fs.writeFileSync(newPath, newBytes, 'utf8');
+    // review 2026-11-28 N5/N4: every id is slug-checked inside the function; the check alone writes nothing
+    let t4 = '';
+    try { markSuperseded({ outPath: succ, supersedes: ['../archview-old-a'] }); } catch (e) { t4 = e.message; }
+    ok(t4.includes('is not an envelope id'), 'markSuperseded refuses an id that is not a slug (path escape)');
+    const preB = bytesOf('old-b');
+    let t5 = '';
+    try { checkSuperseded({ outPath: succ, supersedes: ['archview-old-b', 'archview-ghost'] }); } catch (e) { t5 = e.message; }
+    ok(t5.includes('missing or unreadable') && bytesOf('old-b') === preB, 'checkSuperseded throws on a ghost id and writes nothing');
+    ok(checkSuperseded({ outPath: succ, supersedes: ['archview-old-b'] }).plan.length === 1, 'checkSuperseded passes a valid list');
+    ok(!('superseded_by' in JSON.parse(fs.readFileSync(envelopePath(out2), 'utf8'))), 'an envelope never named stays without the key (M1 bytes)');
+    // NIT 2026-11-28: a duplicate id in supersedes is one planned envelope, written and reported once
+    const dirD = path.join(dir, 'dup');
+    fs.mkdirSync(dirD);
+    for (const n of ['old-a', 'new'])
+      writeEnvelope({ outPath: path.join(dirD, n + '.html'), decl: good, changed: true, title: n });
+    const dup = markSuperseded({ outPath: path.join(dirD, 'new.html'), supersedes: ['archview-old-a', 'archview-old-a'] });
+    ok(dup.length === 1 && dup.filter((x) => x.written).length === 1, `duplicate supersedes id reported once (entries ${dup.length}, written ${dup.filter((x) => x.written).length})`);
+    // G7 2026-11-28: a marker the successor no longer justifies is removed; nothing else is touched
+    const dirC = path.join(dir, 'clr');
+    fs.mkdirSync(dirC);
+    const succC = path.join(dirC, 'new.html');
+    for (const n of ['old-a', 'old-b', 'old-c', 'old-d', 'new'])
+      writeEnvelope({ outPath: path.join(dirC, n + '.html'), decl: good, changed: true, title: n });
+    const pathC = (n) => path.join(dirC, `archview-${n}.snapshot.json`);
+    const bytesC = (n) => fs.readFileSync(pathC(n), 'utf8');
+    const pristine = Object.fromEntries(['old-a', 'old-b', 'old-c', 'old-d', 'new'].map((n) => [n, bytesC(n)]));
+    markSuperseded({ outPath: succC, supersedes: ['archview-old-a', 'archview-old-b', 'archview-old-c'] });
+    // old-d is claimed by a DIFFERENT successor; a stray file in a sub-folder carries this successor's id
+    fs.writeFileSync(pathC('old-d'), JSON.stringify({ superseded_by: 'archview-someone-else', ...JSON.parse(pristine['old-d']) }, null, 2) + '\n', 'utf8');
+    const otherBytes = bytesC('old-d');
+    fs.mkdirSync(path.join(dirC, 'sub'));
+    const subFile = path.join(dirC, 'sub', 'archview-old-s.snapshot.json');
+    fs.writeFileSync(subFile, JSON.stringify({ superseded_by: 'archview-new', ...JSON.parse(pristine['old-a']) }, null, 2) + '\n', 'utf8');
+    const subBytes = fs.readFileSync(subFile, 'utf8');
+    // (a) the successor drops old-b only: old-b loses the key (bytes == before it was ever marked), the rest keep it
+    let gone = clearSuperseded({ outPath: succC, supersedes: ['archview-old-a', 'archview-old-c'] });
+    ok(gone.length === 1 && gone[0].id === 'archview-old-b', `(a) removed exactly old-b, got ${JSON.stringify(gone)}`);
+    ok(bytesC('old-b') === pristine['old-b'], '(a) old-b bytes equal its never-marked bytes (only the key removed, same formatting)');
+    ok(JSON.parse(bytesC('old-a')).superseded_by === 'archview-new' && JSON.parse(bytesC('old-c')).superseded_by === 'archview-new',
+      '(a) still-listed old-a and old-c keep the marker');
+    // (b) a marker naming another successor, and a file outside the folder level, are untouched
+    ok(bytesC('old-d') === otherBytes && JSON.parse(otherBytes).superseded_by === 'archview-someone-else', '(b) a marker naming another successor is untouched');
+    ok(fs.readFileSync(subFile, 'utf8') === subBytes, '(b) an envelope in a sub-folder is never touched');
+    ok(bytesC('new') === pristine['new'], '(b) the successor envelope itself is untouched');
+    // (c) second run writes nothing
+    const before = ['old-a', 'old-b', 'old-c', 'old-d'].map((n) => [bytesC(n), fs.statSync(pathC(n)).mtimeMs]);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 30);
+    gone = clearSuperseded({ outPath: succC, supersedes: ['archview-old-a', 'archview-old-c'] });
+    const after = ['old-a', 'old-b', 'old-c', 'old-d'].map((n) => [bytesC(n), fs.statSync(pathC(n)).mtimeMs]);
+    ok(gone.length === 0 && JSON.stringify(before) === JSON.stringify(after), `(c) second run removes ${gone.length} and rewrites no file`);
+    // (d) a build with no supersedes at all clears every marker it ever wrote
+    gone = clearSuperseded({ outPath: succC });
+    ok(gone.length === 2 && bytesC('old-a') === pristine['old-a'] && bytesC('old-c') === pristine['old-c'],
+      `(d) no supersedes clears its own stale markers (removed ${gone.length}, bytes restored)`);
+    ok(bytesC('old-d') === otherBytes, '(d) the other successor\'s marker still untouched');
+    // G11: build() itself rejects a ghost id before writing (needs the real index.mjs path; run as a child process)
+    const { spawnSync } = await import('node:child_process');
+    const idx = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.mjs'), '--selftest'], { encoding: 'utf8', timeout: 120000 });
+    ok(idx.status === 0 && /SELFTEST PASS \(index\.mjs\)/.test(idx.stdout), `index.mjs --selftest (G11 preflight, G7 wiring) exit ${idx.status}: ${(idx.stdout || '').trim().split('\n').join(' | ')} ${(idx.stderr || '').trim().slice(0, 200)}`);
+    // recorded output path is part of the sameness check (feedback tool:archdiag); the control lives in its own file so it can run against an old build
+    const outSt = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'envelope-output-selftest.mjs')], { encoding: 'utf8', timeout: 120000 });
+    ok(outSt.status === 0 && /SELFTEST PASS \(envelope-output-selftest\.mjs\)/.test(outSt.stdout), `envelope-output-selftest.mjs exit ${outSt.status}: ${(outSt.stdout || '').trim().split('\n').filter((l) => l.startsWith('FAIL')).join(' | ')}`);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

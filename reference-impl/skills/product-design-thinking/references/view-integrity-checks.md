@@ -128,9 +128,9 @@ Minimum fields (record type registered in `ops/rules-usage-dict.md` §7):
 |---|---|
 | `view` | which view/diagram the row belongs to |
 | `element` | node / edge / state / cell affected (glossary name) |
-| `defect` | `integrity` (a §1 check failed) · `correspondence` (a §2 check failed) · `view-missing` (§2.4) · `data-gap` (source data cannot answer what the view requires) · `reality-gap` (the environment and the drawing disagree: the environment has it and the source and drawing do not, or a drawn flow is not observed by a tracer run) |
+| `defect` | `integrity` (a §1 check failed) · `correspondence` (a §2 check failed) · `view-missing` (§2.4) · `data-gap` (source data cannot answer what the view requires) · `reality-gap` (the environment and the drawing disagree: the environment has it and the source and drawing do not, or a drawn flow is not observed by a tracer run) · `design-gap` (the ideal drawn from requirements has a role, boundary or owner the actual lacks or gets wrong; diagram-authoring references/audit-ideal-first.md «Ideal first, then compare»; only a difference adjudicated fix-system; the row's `disposition` column holds fix-system / fix-ideal / user with a one-line reason) |
 | `severity` | consumer's own scale (BLOCK/should-fix/… at design; findings.json levels at audit; open/assumed at drawing) |
-| `basis` | `user-data` · `code` · `env-grep` · `tracer` · `assumed` — what the row's judgment rests on (`tracer` = an observed flow, ranks above `env-grep`; see «Tracer evidence» below) |
+| `basis` | `user-data` · `code` · `env-grep` · `tracer` · `ideal` (a diff against the requirements-only ideal drawing) · `assumed` — what the row's judgment rests on (`tracer` = an observed flow, ranks above `env-grep`; see «Tracer evidence» below) |
 | `reviewer` | audit drawings only: who checked the gap table — never the session that drew it alone (diagram-authoring Step 5) |
 | `verifier` | per row: `builder-verified` (the builder re-read the anchor sentence by sentence) · `reviewer-verified` · `located` (anchor found, content not re-read — an inventory or subagent claim) · `refuted` (re-read and rejected; the row moves to a not-adopted list with the reason). A row's weight for routing and checks is read from this field, never from `severity` alone |
 

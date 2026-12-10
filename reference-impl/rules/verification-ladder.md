@@ -29,7 +29,7 @@ origin: Lean 4 evaluation and spike 2026-09-06 (outputs/lean4-*-2026-09-06.md); 
 
 - **A finite state machine stops at rung 1:** the exhaustive test of every legal and illegal edge is the proof (instance: media-fetch-pipeline `test_queue.py`).
 - **Rung 2 is the first rung whose evidence is about ALL inputs;** rung 4 is for when "holds for every path, not every generated path" is what the design document must say, otherwise it is a 3.1 GB toolchain restating a test.
-- **Every rung of 2 or above runs its known-true positive in the same invocation as the real check** (two-sided calibration).
+- **Every rung of 2 or above runs its known-true positive in the same invocation as the real check** (two-sided calibration); a real (non-synthetic) positive is a frozen copy the instrument owns (`ops/references/gate-design.md` row «frozen calibration inputs»).
 - **A control is proven by the ASSERTED VALUE differing between the correct and the defective build:** record both values, not the verdict flip (L-062). A control whose record carries only PASS/FAIL is rung 0 about itself.
 - **When the real input already FAILS an assertion, its known-true side is a REPAIRED input, never a mutant:** perturbing an already-False assertion reads as "fired" while discriminating nothing. State the pair by VERDICT: one input must return True, one False.
 - **A control set of fixed size while the artifact grows is an anecdote:** generate controls FROM the artifact (mutate every passing sentence or object it carries and require all caught).

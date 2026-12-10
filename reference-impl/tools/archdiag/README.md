@@ -3,7 +3,7 @@
 Single-source framework for the diagram-authoring skill's precision SVG/HTML
 deliverables (C4 / statechart / DFD / sequence audit view-sets). Extracted
 2026-08-29 as **S1** of
-`view-pages/diagram-authoring/selfbuild-scope-eval-2026-08-28.md` from the union
+`view-pages/diagram-authoring/_notes/selfbuild-scope-eval-2026-08-28.md` from the union
 of `dit-audit-f1.build.mjs` v1.1 and `prism-audit-f2.build.mjs`.
 
 **Why it exists**: per-file copies of the assert/self-check framework drifted
@@ -63,11 +63,13 @@ dead only while the invariants below hold.
 | `hops.mjs` | Line hops and junction dots (2026-10-29, notation-precision §2). `hopPlan(view)` → `{hops, dots, problems}` — the SINGLE source both `emit.mjs` (draws) and `layout.mjs` (L5 `hop-no-room`, L7 `bare-crossing` WARN) read. Default since 2026-11-01: a view without `crossingStyle` hops; `'plain'` (per view, or `build({ crossingStyle: 'plain' })` per page) is the receipt pin of a page issued before that, and L7 names its bare crossings. `hopEdges(edges)` gives hand-drawn SVG (audience-fit views) the same plan. The horizontal segment hops (radius `HOP_R` 5), the vertical stays continuous; an interior bend lying on another edge's line gets a junction dot. `data-pts` stays the orthogonal polyline, so every in-page check reads the same geometry. |
 | `flow-selftest.mjs` | Two-sided calibration for flowchart kinds (`term`/`decision`/`note`, edge `annot`), decision-vertex anchoring (router clamp, build assert, in-page check #11 emitted only on pages that draw a decision) and hops. `node flow-selftest.mjs` → exit 0 / 2. Reference specimen: `view-pages/diagram-authoring/flowchart-notation-demo.html`. |
 | `tokens.mjs` | Style-token table + WCAG contrast check DERIVED from `emit.mjs` (`node tokens.mjs` prints the README table; `--check` exits 2 on a text/fill pair under AA 4.5:1). Roles, not hex, are the contract. |
-| `emit.mjs` | `FILL/STROKE/OVL/EDGE` styling, `esc/cjkW`, `nodeSvg/viewSvg` (ov overlay + 未驗收 badge, absent ✕ edges, multi-inits, lifeline containers), `DEFS`, `pageHtml`. |
+| `emit.mjs` | `FILL/STROKE/OVL/EDGE` styling, `esc/cjkW`, `nodeSvg/viewSvg` (ov overlay + 未驗收 badge, absent ✕ edges, multi-inits, lifeline containers), `DEFS`, `pageHtml`. In-figure viewer, default on since 2026-11-28: each `svg.dia` sits in `.fig > .stage` under a zoom bar; Ctrl/⌘ + wheel or a touchpad pinch zooms the figure about the pointer (plain wheel still scrolls the page), a drag pans once zoomed (mouse, pen or one finger), buttons zoom, fit and go full screen, print shows the whole figure. CSS transform on the svg element only, so the measuring pass is unchanged; `build({ viewer: false })` emits the page without it, byte-identical to before. |
+| `viewer-check.mjs` | Behaviour check of the viewer on BUILT pages, first view of each: structure, measuring pass, a plain wheel leaves the figure and scrolls the page, a ctrl wheel zooms it with a matching readout, the point under the pointer stays put, touch-action when zoomed, drag, a ctrl wheel mid-drag ignored, clamp at both corners, print, leaving full screen mid-drag, fit, buttons about the centre, console errors. `node viewer-check.mjs <page.html…>` exits 0 / 1 failure / 2 playwright or page missing (`ARCHDIAG_PLAYWRIGHT` inside a worktree, where `tools/ui-shot/node_modules` is absent). Calibrated 2026-11-28: a page without the viewer fails `structure`, copies that ignore ctrl or prevent every wheel fail `plain-wheel`, a copy that zooms about the corner fails `anchor`, a copy whose buttons zoom about the origin fails `button`. |
 | `tables.mjs` | `table(headers, rows)` HTML table emitter. |
 | `route.mjs` | S2 — `route(view, {provider, grid, rev})` orthogonal edge router. Rev 5 (2026-11-18, opt-in, never the default by owner ruling): rev 4 plus clearance `fan-mixed` priced like a shared track; a pin below the default prints one stderr notice per process per pinned rev. **`rev` defaults to 4 since 2026-11-07 (late)**: rev 3 plus proximity (L16 own-box exit 1000, out-of-frame backtrack 1300, L17 detour ratio 1300, and length beyond the ends' Manhattan distance at +0.5/px); like rev 2, expect a rev-4 view to need a `declaredCrossings` raise where the only in-budget route was a detour (mfp-audit-f4 `afm`); pages issued before pin `rev: 3` or older. Rev 3 (2026-11-07): rev 2 plus every `clearance.mjs` warning priced as a soft cost (L8 1000, L9 900, L10 600, opposite flow 1500, L11 300, L12/L13 900), top anchors kept right of a container title, tight anchor slots spread to the range ends, and a pill pass off foreign lines; pages issued before pin `rev: 2`. Rev 2 (2026-10-24, owner ruling: new drawings get the newest rev, issued pages stay): every grid track of a free band, a shared track with an unrelated edge costs more than a crossing, generalized anchor slide, short-end/border penalties, a second pill pass off every node. Pages issued before that date pin `rev: 1` in their build script. Expect a rev-2 view to need its `declaredCrossings` raised (a merged line becomes an honest crossing) and, on dense views, a hand `pillAt` where it reports `pill-unplaced`. Router edge-routing: + pill placer behind the `RouterProvider` seam (default `'channel'`); `applyRoutes(view, result)` splices results back. Node positions are inputs, never outputs (D-042). Never silently exceeds `declaredCrossings` — returns B-1 diagnostics proposing declarations/hints instead; a failed edge is named for hand authoring (assist-mode degradation is the same path). Named alternative provider `'archify-adapted'` is spec'd, not built — one interface, one implementation until field trial F3 demands the second. |
 | `rev-ab.mjs` | Router revision A/B kit (2026-11-07): every build M1 knows is rebuilt with every `route()` forced to `--old` and to `--new` (copies beside the original, all their files moved to `--out`, a touched tracked file restored and the run aborted). Per view: crossings, length, bends, warnings by code; an explained-change check (each moved edge carries one of `--codes`, default L16,L17, in the old render, or shares a view with one; anything else is UNEXPLAINED — it rules on explained, never on better); a red/blue overlay PNG per changed view (old-only ink red, new-only blue, the rest faded; computed in a canvas, no alpha). Exit 0 / 1 UNEXPLAINED / 2 abort / 3 nothing measured; `--selftest` 7 cases. Run before changing the default `rev` (MAINTENANCE.md). A general cost term (rev 4's detour weight) shows as UNEXPLAINED by design: those views go to a blind review. |
 | `envelope.mjs` | archview profile of snapshot-envelope/1: `validateDeclaration(decl)`, `writeEnvelope({outPath, decl, changed, …})` (called by `build()`; idempotent), `viewId`/`envelopePath`; `--selftest` two-sided controls. |
+| `envelope-output-selftest.mjs` | Two-sided control for the envelope's recorded `output` path: a rebuild at a different path rewrites the envelope (asserted on the stored string, including a mixed-separator input against a literal), the same path stays a byte-identical no-op, and on win32 a case-only difference is a no-op. `node envelope-output-selftest.mjs` → exit 0 / 2. |
 | `anchors.mjs` | B-10 (re-borrow ledger 2026-10-23) — `parseEv(ev)`, `resolveAnchors(views, {root, at})`: every machine-form `ev` part resolved against the audited repo AT the pinned commit (path exists; every range inside the file). FAIL codes `anchor-missing` / `anchor-out-of-range` / `anchor-range-on-tree` as B-1 diagnostic objects; abbreviations (`GL:`, `REG …`), URLs, bare names that exist somewhere in the tree, git-ignored paths and paths outside root are REPORTED, never failed. Drift since the pin (`git diff at HEAD`) is a WARN. `--selftest` two-sided over a temp repo. |
 | `delta.mjs` | S3 — `diffViews(base, head)` model differ (added/removed/changed, geometry / semantic / provenance (`ev`, B-11) classes with `factChanged`/`provenanceOnly`/`geometryOnly` totals, absent edges counted apart, overlay suggestions); `stripOverlay(views)` recovers a base model from an overlay-flagged one; `deltaTableRows`/`deltaMarkdown` emitters. Replaces F2's measured ~12-min hand B-9 procedure. |
 | `vendor/archify-geometry.mjs` | Geometry primitives vendored verbatim from tt-a1i/archify (MIT, clone `12106be` 2026-08-28; consent 2026-08-29 eval §8 Q3). Upstream rect shape `{x,y,width,height}` — adapt at call sites, never edit in place. |
@@ -85,6 +87,7 @@ build({
   // pageClass → <html data-page-class>, default 'diagram' (rules/deliverable-doc-refs.md)
   views,              // the structural model (IS the diagram; SVG is a projection)
   sections: [{ h2, html }],  // tables between the panes and the geo report
+  viewer: true,       // OPTIONAL, default true: in-figure zoom bar + gestures (false = page as before 2026-11-28)
   selfcheckNotes: { precond2, check8 },  // OPTIONAL provenance comments —
   // artifact content, not logic. F1 passes its v1.1 history verbatim to stay
   // byte-identical; omit for new artifacts (generic defaults).
@@ -108,7 +111,19 @@ declaration, tracked in git (`.gitignore` exception). system-hmi reads it for
 declaration fails the build before any bytes are written; an unchanged page
 with an unchanged declaration leaves the envelope byte-identical (M1 stays a
 no-op); a rebuild never moves `verified_at` — only a new `verifiedAt` does,
-because a rebuild proves nothing about the system. A build with no
+because a rebuild proves nothing about the system. A view built inside a
+linked worktree (`.claude/worktrees/<name>`, the `tools/land` route) writes
+the worktree path into the envelope's `output`, `producer` and `remedy`;
+system-hmi reads an envelope that is not beside its declared output as a copy
+and does not age it. After the branch lands, run the build once from the main
+tree and commit the rewritten envelope. The recorded `output` is part of the
+"unchanged" check, so that rebuild rewrites the envelope even when the page and
+the declaration are byte-identical to the worktree's (2026-12-01; before that
+an identical rebuild was a no-op and the worktree path stayed until the
+envelope file was deleted by hand). For the same reason M1 (`m1.mjs`,
+MAINTENANCE.md) runs from the main checkout after a merge: run from a
+worktree, every build script derives its output folder from its own location and
+every envelope would be reported changed. A build with no
 declaration and no envelope logs `archview WARN undeclared`. Calibration:
 `node envelope.mjs --selftest` (run by system-hmi `controls.py`).
 
@@ -163,7 +178,7 @@ Fresh target (media-fetch-pipeline, user-chosen) drawn end-to-end through the
 library + `'channel'` router: 5 views, 79 nodes + 8 containers / 89 edges,
 node positions hand-authored, every edge path and pill anchor machine-routed.
 Measured vs the F1/F2 baselines (pre-registered:
-`view-pages/diagram-authoring/mfp-audit-f3-measurement.md`):
+`view-pages/diagram-authoring/_notes/mfp-audit-f3-measurement.md`):
 
 - corridor hand-fixes **0** (F1: 4, F2: 5) — target met; pill fixes 0;
   router diagnostics → declarations 0.

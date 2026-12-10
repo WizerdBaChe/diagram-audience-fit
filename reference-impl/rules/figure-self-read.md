@@ -21,6 +21,7 @@ origin: research-figure rounds 2026-09-10 and 2026-09-15 (model3d-pipeline m3p.a
 - **Channel 2: a model visual read of the raster, written as a record:** files read (absolute paths), at what size, what was seen, ending in `no defect named` or a NAMED defect class per figure. A raster nobody read is rung 0 of `rules/verification-ladder.md` whatever the audit says.
 - **Neither channel substitutes for the other:** the instrument measures position and crossing to the pixel; the read finds the CLASS the instrument has no object for.
 - **A read that names a class the audit did not is a gate candidate:** write it into the instrument (rule plus injected-fault control) BEFORE the figure ships, or declare the gap in the delivery.
+- **An exported image or diagram favours resolution over file size:** a smaller file is never bought with a lower-resolution export (user 2026-11-26, criteria sheet G29).
 - **Neither channel replaces the user's own appearance confirmation:** the read is the model's obligation to look first, not a licence to claim.
 
 ## How a read is done

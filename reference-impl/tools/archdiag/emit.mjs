@@ -190,8 +190,118 @@ export const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hi
 <marker id="mEps" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#7c3aed" stroke-width="1.6"/></marker>
 </defs></svg>`;
 
+// ---------- in-figure viewer (2026-11-28, owner: the figure could not be enlarged,
+// browser zoom grew the whole page while the figure stayed fitted to its width) ----------
+// Ctrl/⌘ + wheel and a touchpad pinch (which arrives as a ctrl wheel) zoom THIS figure
+// about the pointer; a plain wheel still scrolls the page, so the page below a figure
+// stays reachable. Once zoomed, a drag pans (mouse, pen, or one finger: a zoomed stage
+// takes `touch-action: none`), a ctrl wheel during a drag is ignored, and print shows the
+// whole figure; buttons zoom about the centre, fit, and put the figure full screen. The transform is CSS on the svg element itself, never
+// an attribute inside the scene (selfcheck precondition #1), and getBBox stays in user
+// units, so the measuring pass reads the same numbers. Input work runs once per frame;
+// layout is read in the frame before the write, or at the gesture start.
+// `viewer: false` in build() opts emits the page without it.
+const VIEWER_CSS = `
+  .zoombar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 4px 16px; font-size: 12px; color: #475569; }
+  .zoombar button { font: inherit; min-width: 32px; padding: 3px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; cursor: pointer; }
+  .zoombar output { min-width: 3.5em; text-align: center; font-variant-numeric: tabular-nums; color: #0f172a; }
+  .stage { overflow: hidden; }
+  .stage svg.dia { transform-origin: 0 0; }
+  .stage.zoomed { cursor: grab; touch-action: none; }
+  .stage.drag { cursor: grabbing; user-select: none; }
+  .fig:fullscreen { background: #fff; display: flex; flex-direction: column; }
+  .fig:fullscreen .stage { flex: 1; min-height: 0; }
+  .fig:fullscreen svg.dia { height: 100%; max-height: none; }
+  @media print { .zoombar { display: none; } .stage svg.dia { transform: none !important; } }`;
+
+const VIEWER_JS = `(function () {
+  'use strict';
+  const MAX = 8;
+  document.querySelectorAll('.fig').forEach((fig) => {
+    const stage = fig.querySelector('.stage'), svg = stage.querySelector('svg.dia'), out = fig.querySelector('.zoombar output');
+    const full = fig.querySelector('[data-z="full"]');
+    const st = { k: 1, x: 0, y: 0 };
+    let box = null, frame = 0, wheel = null, drag = null, move = null, isFull = false;
+    const measure = () => { box = { w: stage.clientWidth, h: stage.clientHeight }; };
+    const clamp = () => {
+      if (!box) measure();
+      if (st.k < 1.001) st.k = 1;
+      st.k = Math.min(MAX, st.k);
+      st.x = Math.min(0, Math.max(box.w * (1 - st.k), st.x));
+      st.y = Math.min(0, Math.max(box.h * (1 - st.k), st.y));
+    };
+    const write = () => {
+      svg.style.transform = st.k === 1 ? '' : 'translate(' + st.x + 'px,' + st.y + 'px) scale(' + st.k + ')';
+      stage.classList.toggle('zoomed', st.k > 1);
+      out.textContent = Math.round(st.k * 100) + '%';
+    };
+    const zoomAt = (f, px, py) => {
+      const k = Math.min(MAX, Math.max(1, st.k * f));
+      st.x = px - (px - st.x) * k / st.k; st.y = py - (py - st.y) * k / st.k; st.k = k; clamp();
+    };
+    const reset = () => { st.k = 1; st.x = 0; st.y = 0; };
+    const stop = () => { drag = null; move = null; stage.classList.remove('drag'); };
+    const tick = () => {
+      frame = 0;
+      if (wheel) { const r = stage.getBoundingClientRect(); measure(); zoomAt(wheel.f, wheel.cx - r.left, wheel.cy - r.top); wheel = null; }
+      if (drag && move) { st.x = drag.x + move.cx - drag.cx; st.y = drag.y + move.cy - drag.cy; move = null; clamp(); }
+      write();
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(tick); };
+    stage.addEventListener('wheel', (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      if (drag) return;
+      const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+      wheel = { f: (wheel ? wheel.f : 1) * Math.exp(-d * 0.002), cx: e.clientX, cy: e.clientY };
+      schedule();
+    }, { passive: false });
+    stage.addEventListener('pointerdown', (e) => {
+      if (drag || st.k === 1 || e.button !== 0) return;
+      measure(); wheel = null; drag = { x: st.x, y: st.y, cx: e.clientX, cy: e.clientY };
+      stage.setPointerCapture(e.pointerId); stage.classList.add('drag');
+    });
+    stage.addEventListener('pointermove', (e) => { if (drag) { move = { cx: e.clientX, cy: e.clientY }; schedule(); } });
+    stage.addEventListener('pointerup', (e) => {
+      if (!drag) return;
+      st.x = drag.x + e.clientX - drag.cx; st.y = drag.y + e.clientY - drag.cy; clamp(); write(); stop();
+    });
+    stage.addEventListener('pointercancel', stop);
+    if (!(document.fullscreenEnabled && fig.requestFullscreen)) full.hidden = true;
+    fig.querySelector('.zoombar').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b === full) {
+        const p = document.fullscreenElement ? document.exitFullscreen() : fig.requestFullscreen();
+        if (p && p.catch) p.catch((err) => { full.hidden = true; console.error('archdiag viewer: full screen refused:', err && err.message); });
+        return;
+      }
+      stop(); measure();
+      if (b.dataset.z === 'fit') reset();
+      else zoomAt(b.dataset.z === 'in' ? 1.25 : 0.8, box.w / 2, box.h / 2);
+      write();
+    });
+    document.addEventListener('fullscreenchange', () => {
+      const on = document.fullscreenElement === fig;
+      if (on === isFull && !drag) return;
+      isFull = on; stop(); wheel = null; box = null; reset(); write();
+      full.textContent = on ? '離開全螢幕' : '全螢幕';
+    });
+    window.addEventListener('resize', () => {
+      box = null;
+      if (st.k > 1 && stage.clientWidth) { clamp(); write(); }
+    });
+  });
+})();`;
+
+const viewerBar = (v) => `<div class="zoombar" role="group" aria-label="${esc(v.title)}：縮放">
+    <button type="button" data-z="out" aria-label="縮小">－</button><output aria-live="off">100%</output><button type="button" data-z="in" aria-label="放大">＋</button>
+    <button type="button" data-z="fit">符合畫面</button><button type="button" data-z="full">全螢幕</button>
+    <span>Ctrl＋滾輪或觸控板雙指縮放這張圖；放大後拖曳平移</span>
+  </div>`;
+
 // ---------- page assembly ----------
-export function pageHtml({ grid = 8, doc, views, sections, selfcheckNotes }) {
+export function pageHtml({ grid = 8, doc, views, sections, selfcheckNotes, viewer = true }) {
   // a missing doc string used to print the literal "undefined" into the page; a missing
   // sections array crashed with a TypeError
   const missing = ['title', 'h1', 'legendbar', 'footerNote'].filter((k) => typeof doc?.[k] !== 'string');
@@ -199,14 +309,15 @@ export function pageHtml({ grid = 8, doc, views, sections, selfcheckNotes }) {
     throw new Error(`pageHtml(): doc.${missing.join(', doc.') || '…'} must be strings ('' allowed) and sections an array`
       + (Array.isArray(sections) ? '' : ' (sections is missing)'));
   const tabs = views.map((v, i) => `<button class="tab${i === 0 ? ' on' : ''}" data-tab="${esc(v.id)}">${esc(v.title)}</button>`).join('');
-  const panes = views.map((v, i) => `
-<section class="pane${i === 0 ? ' on' : ''}" id="pane-${esc(v.id)}">
-  <p class="note">${esc(v.subtitle)}　宣告：${v.declared.map(esc).join('；')}</p>
-  <svg class="dia" data-view="${esc(v.id)}" viewBox="0 0 ${v.vb[0]} ${v.vb[1]}" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-${esc(v.id)} d-${esc(v.id)}">
+  const svgOf = (v) => `<svg class="dia" data-view="${esc(v.id)}" viewBox="0 0 ${v.vb[0]} ${v.vb[1]}" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t-${esc(v.id)} d-${esc(v.id)}">
     <title id="t-${esc(v.id)}">${esc(v.title)}</title>
     <desc id="d-${esc(v.id)}">${esc(v.subtitle)}</desc>
     <g class="scene">${viewSvg(v)}</g>
-  </svg>
+  </svg>`;
+  const panes = views.map((v, i) => `
+<section class="pane${i === 0 ? ' on' : ''}" id="pane-${esc(v.id)}">
+  <p class="note">${esc(v.subtitle)}　宣告：${v.declared.map(esc).join('；')}</p>
+  ${viewer ? `<div class="fig">\n  ${viewerBar(v)}\n  <div class="stage">${svgOf(v)}</div>\n  </div>` : svgOf(v)}
 </section>`).join('\n');
   const sectionHtml = sections.map((s) => `  <h2>${s.h2}</h2>${s.html}`).join('\n');
   // The decision-vertex check is emitted only into pages that draw a decision
@@ -241,7 +352,7 @@ export function pageHtml({ grid = 8, doc, views, sections, selfcheckNotes }) {
   .note { font-size: 12.5px; color: #475569; margin: 8px 16px; }
   #geoDetail { font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; max-height: 320px; overflow: auto; }
   .legendbar { font-size: 12px; color: #334155; padding: 6px 16px; border-bottom: 1px solid #e2e8f0; }
-  @media (max-width: 760px) { main table { display: block; overflow-x: auto; } main td, main th { overflow-wrap: anywhere; min-width: 6em; } .note { overflow-wrap: anywhere; } }
+  @media (max-width: 760px) { main table { display: block; overflow-x: auto; } main td, main th { overflow-wrap: anywhere; min-width: 6em; } .note { overflow-wrap: anywhere; } }${viewer ? VIEWER_CSS : ''}
 </style>
 </head>
 <body>
@@ -258,7 +369,7 @@ ${sectionHtml}
 </main>
 <script>
 ${script}
-</script>
+</script>${viewer ? `\n<script>\n${VIEWER_JS}\n</script>` : ''}
 </body>
 </html>
 `;

@@ -57,6 +57,17 @@ coverage declaration.
 
 ## Workflow
 
+**A drawing delivered under this skill carries every Step 0–6 artifact:**
+the structural text model, the gap report, the Step 5 rung results, and the
+regeneration source with its receipt. A loaded skill followed by a quick
+render (Graphviz/mermaid straight from the source) is not this skill's
+output, and the reply says so instead of presenting it as one. Excuse
+answered: "the ask was a quick redraw, the steps are overhead". If the user
+named this skill, they asked for the steps. The cheap path is Sketch mode,
+declared at Step 1, and it still writes the text model and gap rows.
+(User ruling 2026-11-26: 「呼叫缺口」. A loaded skill shipped a Graphviz
+redraw with no model, gap report or rung.)
+
 **Step 0 — Source-data gate (the fabrication firewall).** List the inputs
 (files, code, user data, prior views). Every node, edge, state, and label
 must trace to an input or carry an explicit `[assumed]` tag that lands in
@@ -81,6 +92,9 @@ each referrer missing from the edge set into a `reality-gap` row, `basis:
 env-grep` (`view-integrity-checks.md` §3; for the design layer,
 `tools/design-axes-mount/parity_census.py`). That grep also produces the
 entry-point list the coverage declaration needs.
+**Ideal first, then compare** (audit mode, before the reconstruction above): an agent given only the
+requirements draws the ideal; each ideal-vs-actual difference is a gap row with a disposition, and an
+older version brings its own ideal and actual: [references/audit-ideal-first.md](references/audit-ideal-first.md).
 **Doubted edges get a tracer run.** When a drawn edge passes through a
 filter, truncation or condition, or a store node stands for more than one
 physical store, its `env-grep` basis is not enough: run a tracer on an
@@ -266,6 +280,10 @@ code-review-deep-checklist Mode B focused first (Handoffs).
   element; on real systems the diagram's job is to EXPOSE the hole.
 - Color-only encoding, unreadable in grayscale or with color-vision
   deficiency → notation-precision.md dual coding.
+- The skill loaded but its steps skipped (the invocation gap) → the
+  Workflow preamble: Step 0–6 artifacts or no claim to this skill.
+- A raster export shrunk by its page's CSS → carrier-playbook.md
+  «Raster export»: resolution outranks file size.
 
 ## Reference files
 
@@ -275,6 +293,7 @@ code-review-deep-checklist Mode B focused first (Handoffs).
 - [references/carrier-playbook.md](references/carrier-playbook.md) — carrier
   decision table, precision ceilings, per-carrier verification &
   regeneration story.
+- [references/audit-ideal-first.md](references/audit-ideal-first.md) — audit mode: ideal drawn first, then diffed.
 - `../product-design-thinking/references/representation-models.md` — view
   selection (owned there).
 - `../product-design-thinking/references/view-integrity-checks.md` — view
