@@ -27,6 +27,9 @@ Start at AGENTS.md. Pin a release tag, not main. Code MIT, documentation CC BY 4
 - [reference-impl/skills/diagram-authoring/SKILL.md](reference-impl/skills/diagram-authoring/SKILL.md): diagram method
 - [reference-impl/skills/audience-fit/SKILL.md](reference-impl/skills/audience-fit/SKILL.md): reader-edition method
 - [reference-impl/tools/archdiag/README.md](reference-impl/tools/archdiag/README.md): renderer library API
+- [reference-impl/skills/diagram-authoring/references/audit-ideal-first.md](reference-impl/skills/diagram-authoring/references/audit-ideal-first.md): audit mode, draw the ideal first then compare
+- [reference-impl/tools/archdiag/viewer-check.mjs](reference-impl/tools/archdiag/viewer-check.mjs): browser check of the in-figure viewer (default on, `viewer: false` opts out); needs Playwright, not part of the controls
+- [reference-impl/tools/archdiag/envelope.mjs](reference-impl/tools/archdiag/envelope.mjs): snapshot envelope; `archview.supersedes` marks older views a newer one replaces
 - [reference-impl/tools/audience-fit-gate/README.md](reference-impl/tools/audience-fit-gate/README.md): reader-edition gate
 - [reference-impl/view-pages/diagram-authoring/](reference-impl/view-pages/diagram-authoring/): worked example pages with their build scripts
 

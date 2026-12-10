@@ -34,6 +34,8 @@ Details in `docs/EVIDENCE.md` M1.
 - **Shipped files:** 50 → 53 under `reference-impl/` (new: `audit-ideal-first.md`, `envelope-output-selftest.mjs`,
   `viewer-check.mjs`; the audit measurement note keeps shipping, from the origin's new `view-pages/diagram-authoring/_notes/`).
   Unshipped referenced paths 86 → 106 (`verify/unshipped_paths.txt`).
+- **Not run this release:** `viewer-check.mjs` and the in-page geometry check in a browser. The origin's
+  own record (19 pages pass, 2026-11-28, `tools/archdiag/MAINTENANCE.md`) is origin evidence only.
 - **README images:** `flowchart.png` and `line-hop.png` regenerated from the re-issued specimen (the viewer
   moved the figure down by its zoom bar; `docs/assets/build_assets.py` crops below it). The audit animation is
   unchanged: it is cut from the shipped audit page, which still pins router revision 1.

@@ -1,8 +1,8 @@
 ---
 layer: share-repo spec
 audience: agent (builder)
-version: 1.5.0
-snapshot: 2026-11-18
+version: 1.6.0
+snapshot: 2026-12-10
 ---
 
 # BUILD SPEC — verifiable architecture/audit diagrams and their reader-facing editions
@@ -10,7 +10,7 @@ snapshot: 2026-11-18
 Audience: an agent that has never seen this capability and must build an equivalent in its own
 environment. Read this file fully, then `docs/EVIDENCE.md`, then the files under `reference-impl/`
 (the working originals this spec describes; adapt them, do not paste them wholesale). Snapshot date
-2026-11-18. Earlier editions (2026-10-11, 2026-10-19, 2026-10-24) were folder-and-zip packs; this repo
+2026-12-10. Earlier editions (2026-10-11, 2026-10-19, 2026-10-24) were folder-and-zip packs; this repo
 continues them as release `1.0.0` (see `CHANGELOG.md`).
 
 **What changed since the 2026-10-24 edition:** flowchart node kinds (`term`, `decision`, `note`) and
@@ -50,6 +50,13 @@ when either is missing (`AGENTS.md` install table: upgrade them together). §8 s
 reads under a custom config root. A declaration against an older view set now prints a note instead
 of a warning, and `archview.covers.external` names an outside system audited for study. The audit page and the flowchart specimen change bytes by one
 narrow-screen style line (A2); A14 and A17 counts rise by the new warning.
+**Since 1.5.0 (release 1.6.0):** an in-figure viewer on every page `build()` emits (default on,
+`viewer: false` opts out; §3), `viewer-check.mjs` to test it in a browser (not a control, A-table
+unchanged: it needs Playwright), `archview.supersedes`, and the envelope's recorded `output` path now
+part of its "unchanged" check (§3); audit mode's "ideal first, then compare" procedure moved to
+`skills/diagram-authoring/references/audit-ideal-first.md`; design-axes principles carry ids and
+enforcer tags. The shipped audit page stays the origin's frozen edition (no viewer): its rebuild now
+has another hash than the shipped file (EVIDENCE M1); 13 of 13 controls ok.
 
 ## 0. What it is, in one paragraph
 
@@ -172,6 +179,17 @@ report reviewed by a clean-context reader → (optional) audience-fit A1 owner v
   covers when the call declares it. **Evidence anchors** (`anchors.mjs`): with `archview.anchors:
   {root, at}`, every machine-form `ev` is resolved against the audited repo at the pinned commit before
   any byte is written; a broken anchor fails the build. The shipped examples declare neither.
+- **In-figure viewer** (`emit.mjs`, since 1.6.0): `build({ viewer })` is true by default; each figure
+  sits under a zoom bar (Ctrl or ⌘ plus the wheel, or a pinch, zooms about the pointer, a plain wheel
+  still scrolls the page, a drag pans once zoomed, fit and full screen); `viewer: false` emits the page
+  as before. It adds script and style to page bytes, so a page built with it has another hash.
+  `viewer-check.mjs` tests built pages in a real browser (Playwright via `ARCHDIAG_PLAYWRIGHT`, exit 2
+  without it); it is a maintainer check, not an acceptance control here.
+- **Envelope sameness and succession** (since 1.6.0): the recorded `output` path is part of the
+  "unchanged" check (a rebuild at another path rewrites the envelope; on win32 a case-only difference is
+  the same path; `envelope-output-selftest.mjs`). `archview.supersedes` (a list of envelope ids) in a
+  successor's build writes `superseded_by` into the older envelopes; a self reference, a missing
+  envelope, a view already superseded or a cycle throws before anything is written.
 - Invariants worth keeping in any re-implementation: deterministic output (same input ⇒ same bytes);
   the in-page check script has exactly one source; schema rules only on what it can determine and
   every such problem is a build FAIL; a check decidable from model data runs at build time AND
@@ -275,7 +293,7 @@ review items. Re-run the script after adapting anything.
 
 ## 9. Declared edits relative to the origin (everything else is byte-identical)
 
-Applied to fresh copies on 2026-11-18 by an anchored script kept by the maintainer (each anchor must
+Applied to fresh copies on 2026-12-10 by an anchored script kept by the maintainer (each anchor must
 hit its stated count, or the run stops before writing). The policy is to remove what identifies a
 third party or a private location, and to keep everything that carries information.
 
@@ -287,8 +305,12 @@ third party or a private location, and to keep everything that carries informati
    `notation-precision.md` (dropped, the date kept); and in `references/design-axes/part-principles.md`
    the owner's personal notes-vault name in a provenance bracket (2 places) → 「作者的筆記庫」.
 2. **Session id and local page.** `skills/audience-fit/references/presentational-view.md`: a session id
-   and a local path to an analysis page → "analysis kept locally, not shipped".
-3. **Drive root.** 14 occurrences in 6 files (`part-principles.md` 7, `notation-precision.md` 2,
+   and a local path to an analysis page → "analysis kept locally, not shipped". Since 1.6.0 also the
+   short session ids (8 hex characters after `session`, or after `s:`) and two opaque feedback-sheet
+   criterion ids in provenance brackets are dropped and the sentence kept: `part-principles.md` (3 + 1),
+   `MAINTENANCE.md` (3), `audit-ideal-first.md` (1), `deliverable-doc-refs.md` (1). The screen carries
+   two patterns for the short-id shape, and its planted positive fires them.
+3. **Drive root.** 16 occurrences in 6 files (`part-principles.md` 9, `notation-precision.md` 2,
    `figure-self-read.md` 1, `MAINTENANCE.md` 2, `m1.mjs` 1 comment, `mfp-audit-f3.build.mjs` 1 comment):
    the origin's project-folder drive root → `<projects>`. Emitted pages equal their rebuilds (A2 hashes).
 4. **Home directory.** `tools/archdiag/README.md` (example comment): the origin's home path →
@@ -307,3 +329,7 @@ third party or a private location, and to keep everything that carries informati
 7. **Maintainer's share folder.** `tools/archdiag/MAINTENANCE.md` (step M7): the local folder and
    release step of the maintainer's share control → "the public pack (its next release)". No tool
    reads the file.
+8. **A described reader.** `references/design-axes/part-principles.md` (1.6.0): the example reader row
+   and a provenance line described one real person's situation (the kind of chat app they had used, their
+   field of study, a deck written about them); both are generalised ("a student who has only used one chat
+   app", "a deck") and the pronoun dropped.

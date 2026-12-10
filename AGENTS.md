@@ -67,7 +67,8 @@ The tree under `reference-impl/` maps 1:1 onto a `~/.claude` home:
 | `reference-impl/skills/audience-fit/` | `~/.claude/skills/audience-fit/` | the audience-fit skill |
 | `reference-impl/skills/product-design-thinking/references/` | `~/.claude/skills/product-design-thinking/references/` | view selection + integrity checks the diagram skill cites (only these two files; the rest of that skill is not shipped). Upgrade them together with `diagram-authoring`: the skill's Step 0 stops when either is missing, and an older pair cites checks the newer skill no longer names |
 | `reference-impl/skills/ux-walkthrough/references/decision-point-contract.md` | same path under `~/.claude` | audience-fit mode B |
-| `reference-impl/tools/archdiag/` | `~/.claude/tools/archdiag/` | the renderer library (Node ≥ 24 tested, no npm install) |
+| `reference-impl/skills/diagram-authoring/references/audit-ideal-first.md` | inside the installed `diagram-authoring/references/` | audit mode's "ideal first, then compare" procedure (SKILL.md links to it; install it with the skill) |
+| `reference-impl/tools/archdiag/` | `~/.claude/tools/archdiag/` | the renderer library (Node ≥ 24 tested, no npm install); pages get an in-figure zoom viewer by default (`viewer: false` opts out); `viewer-check.mjs` there needs Playwright and is optional; `archview.supersedes` marks replaced views |
 | `reference-impl/tools/audience-fit-gate/` | `~/.claude/tools/audience-fit-gate/` | the reader-edition gate (Python ≥ 3.12 tested, stdlib only) |
 | `reference-impl/rules/*.md`, `reference-impl/references/` | optional | cross-cutting rules the skills cite |
 | `reference-impl/view-pages/` | optional | worked examples (example pages and their build scripts); regenerable |

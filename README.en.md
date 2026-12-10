@@ -46,7 +46,7 @@ This repository connects both ends:
 
 <img src="docs/assets/audit-tabs.gif" alt="Cycling through the five tabs of the audit page, each with the in-page geometry self-check badge top right" width="100%">
 
-<sub>This page is pinned to router revision 1 (spec A14 uses it as the baseline), so a few arrows end on a run too short for their head and merge into the line; revision 2 and later avoid this, and revision 4 is the default.</sub>
+<sub>This page is pinned to router revision 1 (spec A14 uses it as the baseline), so a few arrows end on a run too short for their head and merge into the line; the same page rebuilt at revision 2 logs 105 layout warnings instead of 201 (measured by A14), and revision 4 is the default. The page also predates the in-page zoom bar, so the animation shows none.</sub>
 
 </td>
 <td width="50%" valign="top">
@@ -140,7 +140,7 @@ Four principles run through everything: **a diagram without a model is a screens
 
 ## This release
 
-**v1.6.0 (2026-12-10)**: figures zoom and pan inside the page. Every page the renderer builds gets a zoom bar above each figure: Ctrl or ⌘ plus the wheel, or a touchpad pinch, zooms (a plain wheel still scrolls the page), a drag pans once zoomed, plus fit-to-screen and full screen; pass `viewer: false` to build without it. A separate check (`viewer-check.mjs`, needs Playwright) tests these gestures in a real browser. Audit mode gains a procedure file, "draw the ideal first, then compare" (`audit-ideal-first.md`); each cross-medium principle now carries an id and an enforcing-tool tag, with several new principles; the snapshot envelope records its output path and can mark a view a newer one replaces. The shipped audit example page stays the origin's frozen edition (no zoom bar); the flowchart example is the re-issued page with it; all 13 machine controls pass.
+**v1.6.0 (2026-12-10)**: figures zoom and pan inside the page. Every page the renderer builds gets a zoom bar above each figure: Ctrl or ⌘ plus the wheel, or a touchpad pinch, zooms (a plain wheel still scrolls the page), a drag pans once zoomed, plus fit-to-screen and full screen; pass `viewer: false` to build without it. A separate check (`viewer-check.mjs`, needs Playwright; not run for this release) tests these gestures in a real browser. Audit mode gains a procedure file, "draw the ideal first, then compare" (`audit-ideal-first.md`); each cross-medium principle now carries an id and an enforcing-tool tag, with several new principles; the snapshot envelope records its output path and can mark a view a newer one replaces. The shipped audit example page stays the origin's frozen edition (no zoom bar); the flowchart example is the re-issued page with it; all 13 machine controls pass.
 
 **v1.5.0 (2026-11-18)**: two kinds of line never share one run. When two lines of different look (say a data flow and a warning flow) merge into one run before a shared node, the reader sees one style and reads one kind of flow; this now warns as `fan-mixed` (WARN only, never a build stop). Router revision 5 prices it, but in a blind review two reviewers preferred revision 4 (11 pairs: rev 4 on 6, rev 5 on 3, split on 2), so rev 4 stays the default and rev 5 is opt-in; a page pinned to an older revision now prints a notice when built. Diagram authoring first checks that its two method files are present and stops, naming the missing one, if not; the spec now says how to read `~/.claude/` under a custom config root. The audit and flowchart example pages gain one narrow-screen style line (tables scroll sideways), the drawings are unchanged; all 13 machine controls pass. Full history: [CHANGELOG](CHANGELOG.md).
 
@@ -160,7 +160,7 @@ Four principles run through everything: **a diagram without a model is a screens
 
 ## Limits (summary)
 
-Run only on Windows 11 + Node 24.22 + Python 3.12. This release did not re-run the in-page geometry check in a browser, and appearance was not re-confirmed by a person. The full limits list and the manual acceptance checklist are in [`docs/DEVELOPER.md`](docs/DEVELOPER.md#範圍與限制) (Traditional Chinese) and spec §8; what this release did not claim is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+Run only on Windows 11 + Node 24.22 + Python 3.12. This release did not re-run the in-page geometry check in a browser, nor `viewer-check.mjs` (the origin's own browser record, 19 pages passing on 2026-11-28 in `MAINTENANCE.md`, is origin evidence, not a run here), and appearance was not re-confirmed by a person. The full limits list and the manual acceptance checklist are in [`docs/DEVELOPER.md`](docs/DEVELOPER.md#範圍與限制) (Traditional Chinese) and spec §8; what this release did not claim is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 Not every method rule above is enforced by code. Code enforces that a source is filled in, the geometry, and that a reader edition invents no number (a screen over numbers with 3+ significant digits); control A1 checks that bytes reproduce; that a source really supports its edge, that an ambiguous reference draws no edge, that another session reviews the gap table, that a reader edition softened nothing, and paired delivery all rest on the workflow and human review. Which file and line enforces each rule: [EVIDENCE · Enforcement map](docs/EVIDENCE.md#enforcement-map--which-rules-a-program-enforces-which-only-the-workflow-asks-for).
 

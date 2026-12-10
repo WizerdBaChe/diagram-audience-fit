@@ -1,12 +1,12 @@
 ---
 layer: share-repo evidence
 audience: agent (builder) and human
-version: 1.5.0
+version: 1.6.0
 ---
 
 # Evidence — what is measured, what each rule came from, which rules code enforces, what is not claimed
 
-Dates are the origin environment's local dates. "Measured for this release" = run on 2026-11-18
+Dates are the origin environment's local dates. "Measured for this release" = run on 2026-12-10
 against the files exactly as shipped (transcript: `verify/controls_run.txt`). "Origin record" = stated
 in a shipped file, cited by path; not re-run here. Evidence rung of every control here: 0 (example
 inputs, each two-sided with both asserted values printed; `rules/verification-ladder.md`).
@@ -27,8 +27,8 @@ inputs, each two-sided with both asserted values printed; `rules/verification-la
   cells wrap); the drawing is unchanged. In v1.4.0 the audit page's hash changed (was `5dad793e…077f`)
   because its footnote names the example folder, which moved to `view-pages/`. Line hops remain the
   one rendering difference from the 2026-10-24 edition: pinning `crossingStyle: 'plain'` gives 2 bare
-  crossings and its own hash (`eb74d79f…`; before the folder move it equalled that edition's
-  `b1377243…`) (A16). Without `tools/archdiag` the build
+  crossings and its own hash (`d60e39f6…` in v1.6.0, which carries the viewer; `eb74d79f…` in v1.5.0;
+  before the folder move it equalled that edition's `b1377243…`) (A16). Without `tools/archdiag` the build
   exits 1 (`ERR_MODULE_NOT_FOUND`).
 - **M2 Determinism.** Two runs give the same hash; changing one node label changes it.
 - **M3 Build failures on determinable defects.** Unknown `actor` → `SCHEMA FAILED`; a marker renamed
@@ -170,7 +170,11 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
   by the owner on 2026-11-05; its English edition was read by the model only.
 - Other platforms or runtimes: only Windows 11, Node 24.22.1, Python 3.12.7 were run.
 - `m1.mjs` was not run from this repo: it needs the origin's envelope discovery (not shipped).
-- The in-page geometry check (spec A6) was not executed in a browser for this release.
+- The in-page geometry check (spec A6) was not executed in a browser for this release, and neither was
+  `viewer-check.mjs`. The origin's own browser record for the viewer (19 pages pass, 2026-11-28, in the
+  shipped `tools/archdiag/MAINTENANCE.md`) is origin evidence, not a run here. The README audit
+  animation is cut from the shipped audit page, which has no viewer, so nothing here shows the zoom bar
+  working.
 - The example audit is of one product of the origin environment; its findings say nothing about yours.
 - Tracer evidence (`basis: tracer`, v1.4.0) is a method only here: no control in `verify/` exercises it,
   and its one worked run (a memory pipeline in the origin environment) is cited but not shipped. Its

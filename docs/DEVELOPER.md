@@ -128,7 +128,7 @@ flowchart TB
 python -X utf8 verify/run_controls.py reference-impl <一個還不存在的新資料夾>
 ```
 
-腳本把 `reference-impl/` 複製到那個資料夾、對副本做突變、跑完刪掉。每一項同時跑「該通過」與「該失敗」兩種輸入並印出兩邊的值，結尾 `-> ok` 才算過。和 [`verify/controls_run.txt`](../verify/controls_run.txt) 比對：sha256 與計數要一致，`route stats` 的毫秒數不用比。目前的紀錄（v1.5.0，乾淨 clone）：A1–A5、A7、A10、A11、A13–A17 共 13 項全過。
+腳本把 `reference-impl/` 複製到那個資料夾、對副本做突變、跑完刪掉。每一項同時跑「該通過」與「該失敗」兩種輸入並印出兩邊的值，結尾 `-> ok` 才算過。和 [`verify/controls_run.txt`](../verify/controls_run.txt) 比對：sha256 與計數要一致，`route stats` 的毫秒數不用比。目前的紀錄（v1.6.0，乾淨 clone）：A1–A5、A7、A10、A11、A13–A17 共 13 項全過。
 
 ## 設計上刻意的幾件事（改之前請先看）
 
@@ -146,7 +146,7 @@ python -X utf8 verify/run_controls.py reference-impl <一個還不存在的新�
 ## 範圍與限制
 
 - 只在 **Windows 11 + Node 24.22 + Python 3.12** 實跑過。
-- 頁內幾何自檢（規格 A6）這次沒有在瀏覽器裡重跑；外觀也沒有為這一版重新人工確認，原頁當初的人工驗收只適用原頁。
+- 頁內幾何自檢（規格 A6）這次沒有在瀏覽器裡重跑，`viewer-check.mjs`（縮放列行為）也沒跑（原環境自己的瀏覽器紀錄：19 頁通過，2026-11-28，見 `MAINTENANCE.md`，那是原環境的證據）；外觀也沒有為這一版重新人工確認，原頁當初的人工驗收只適用原頁。
 - `tools/archdiag/m1.mjs` 需要原環境另一個元件（沒附），在這裡跑不起來。
 - 模型裡有指向不存在節點的連線時，建置會失敗，路由器會點名是哪張圖、哪條連線、缺哪個 id（v1.0.2 起；之前是 `TypeError` 崩潰，規格 A3）。
 - 兩個檢查工具還沒修的已知缺口（設計層級，不是計算錯誤）列在 `docs/EVIDENCE.md` 的 Not claimed。
