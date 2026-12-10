@@ -16,7 +16,7 @@
   `node topology.mjs`); `archdiag/rev-ab.mjs` (an origin maintenance tool; only its `--selftest` runs
   here) spawns `node` builds and `git`, may launch a headless browser for overlays, writes and removes
   `_revab-*` copies beside each build and restores a tracked file it touched with `git checkout --`;
-  `archdiag/viewer-check.mjs` (not run by the acceptance script) drives a headless browser through a
+  `reference-impl/tools/archdiag/viewer-check.mjs` (not run by the acceptance script) drives a headless browser through a
   Playwright install named by `ARCHDIAG_PLAYWRIGHT` (default: the unshipped sibling `tools/ui-shot`)
   and exits 2 without it;
   nothing else in the library or gate starts a process; the acceptance script copies `reference-impl/` into a scratch folder, mutates and deletes it.
