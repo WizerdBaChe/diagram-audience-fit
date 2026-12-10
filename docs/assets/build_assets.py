@@ -184,7 +184,7 @@ def build(tmp: Path) -> None:
             pg.close()
 
         shot(b, OWNER, OUT / "owner-view.png", full=True, scale=1)
-        shot(b, FLOW, OUT / "flowchart.png", clip={"x": 340, "y": 170, "width": 760, "height": 680}, scale=1)
+        shot(b, FLOW, OUT / "flowchart.png", clip={"x": 340, "y": 194, "width": 760, "height": 680}, scale=1)  # y 194: below the viewer's zoom bar
         # The one hop on the flowchart page sits where the 'no' branch crosses the dashed back-edge.
         shot(b, FLOW, OUT / "line-hop.png", clip={"x": 760, "y": 420, "width": 260, "height": 130}, scale=3)
 
