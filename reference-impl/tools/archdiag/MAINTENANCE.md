@@ -714,7 +714,7 @@ legibility router, already-issued pages (tg-outpost included) are not redrawn.
 
 ## Log — 2026-11-28 (later): in-figure viewer, default on; 19 pages re-issued
 
-- **Trigger (owner, session d5253728)**: on commit-gates-flow-v1 the figure could not be
+- **Trigger (owner)**: on commit-gates-flow-v1 the figure could not be
   enlarged; browser zoom grew the whole page while the figure stayed fitted to its width.
   Asked as a template-level fix and the new drawing norm, pointing at facet-layer-arch-v1's
   pan/zoom stage as an acceptable shape.
@@ -788,11 +788,11 @@ legibility router, already-issued pages (tg-outpost included) are not redrawn.
 - **M1 after landing**: the three out-of-tree pages (line-reply-agent
   `docs/architecture/` dc-line-audit-f1 and reference-design; the obsidian vault's
   cc-telegram-router-audit-f1) import this library by absolute path, so M1 reports them
-  changed until each is rebuilt in its own repository. Owner ruling 2026-11-28 (s:d5253728,
+  changed until each is rebuilt in its own repository. Owner ruling 2026-11-28 (
   「既往不咎，再次有必要重建時才把舊的刷掉重做」): they are not re-issued for the viewer;
   each gets it when it next needs a rebuild for its own reasons, and M1's "changed" for
   these three is expected until then, not a regression to chase.
-- **visual_review: passed (owner, 2026-11-28, s:d5253728, 「視覺驗過」)**;
+- **visual_review: passed (owner, 2026-11-28, 「視覺驗過」)**;
   correction_rounds: 1 (the review-fix round before landing). Touch pan is still checked
   by CSS only.
 

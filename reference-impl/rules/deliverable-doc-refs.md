@@ -11,7 +11,7 @@ paths:
   - "**/*shell*.tpl"
 review-when: the delivery machine's display or its scaling changes (the measured reference viewports below become wrong: re-measure, never re-infer, and the page-class widths in rules/html-page-style.md with them); a page class is added to tools/page-fill-gate/'s registry without a width allocation there. Define-before-use and hover cards rest on nothing outside the repo and do not expire
 enforced-by: tools/token-key-gate/token_key_gate.py, tools/page-fill-gate/fill_gate.py
-origin: user-named failure class 2026-08-31 (a research deck UAT: slide 1 used a verdict code before the reader met it, and its symbols were undefined); one-screen report 2026-08-31 (14 of 18 slides overflowed at 1280×610); key-yield 2026-10-05; failure-announces-itself moved from the global CLAUDE.md 2026-10-12 (WC-08; AP-56, AP-57); stage B/C scope by use: user ruling 2026-11-26 (WQ-5, s:03f51cab; record with the quote: outputs/wiring-convergence-20261126/交接單_接線收斂六步施工_20261126.md section 2). Siblings: html-page-style.md, html-builder-gates.md; Markdown documents: borrowed-labels.md
+origin: user-named failure class 2026-08-31 (a research deck UAT: slide 1 used a verdict code before the reader met it, and its symbols were undefined); one-screen report 2026-08-31 (14 of 18 slides overflowed at 1280×610); key-yield 2026-10-05; failure-announces-itself moved from the global CLAUDE.md 2026-10-12 (WC-08; AP-56, AP-57); stage B/C scope by use: user ruling 2026-11-26 (WQ-5; record with the quote: outputs/wiring-convergence-20261126/交接單_接線收斂六步施工_20261126.md section 2). Siblings: html-page-style.md, html-builder-gates.md; Markdown documents: borrowed-labels.md
 ---
 
 # Coded references and symbols in human-facing deliverables

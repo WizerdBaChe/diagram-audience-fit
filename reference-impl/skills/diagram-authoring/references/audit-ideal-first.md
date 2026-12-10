@@ -33,5 +33,4 @@ new ideal / new actual, so drift, repaired gaps and silently dropped intents
 show.
 
 Excuse answered: "the actual already shows the gaps" — a drawing of what runs
-cannot show what was never built (user 2026-12-01, feedback sheet D4,
-criterion 0f6f6a4d-2-1).
+cannot show what was never built (user 2026-12-01, feedback sheet D4).
