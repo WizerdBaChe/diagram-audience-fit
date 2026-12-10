@@ -88,7 +88,7 @@ codex review §4.4.)
   (KnowYourSing regression `worker_rejection_never_echoes_a_local_path`),
   raw `Error.message` / parser text (Prism UAT R3 root cause: every failure
   reached the user as 「操作失敗（<raw JS message>）」), raw provider
-  descriptions (NTUMail2TG TelegramSink), `ex.Message` concatenation
+  descriptions (a mail-to-chat forwarding tool's TelegramSink), `ex.Message` concatenation
 - provenance beats a bare adjective when several instances could be meant:
   「這台電腦上安裝的」 not 「已安裝」 (MFP P-74 / D-151)
 
@@ -104,7 +104,7 @@ Time bands (NN/g "Response Time Limits", Nielsen 1993, page reviewed
 | > ~10 s | step name + elapsed or progress + cancel | a fabricated percentage — MFP D-78 refused a generic 「進度 40%」 for a non-transfer job | |
 | cancel pressed | that cancel took effect, what was kept, where to continue | silence; a console warning as the only signal (DIT D-023 accepted this knowingly — record it as a known gap) | |
 | failure | condition, what is preserved, next action (ui-copy-stance R3) | 「技術告知」 with no exit (MFP long-audio Q24, user-reported) | |
-| retry | whether retry has side effects (duplicate send, re-download) | | NTUMail2TG D-005: repeated launch spawned zombie processes with no feedback |
+| retry | whether retry has side effects (duplicate send, re-download) | | a mail-to-chat forwarding tool D-005: repeated launch spawned zombie processes with no feedback |
 | background / tray start | a self-announcing notice | tray-only silence — 「沉默不是中性的」 (AWD D-058 ruling 2026-09-05) | |
 
 Elapsed time is honest when progress is unknowable; a percentage that is
@@ -150,7 +150,7 @@ Two strings that answer one question from two fields read as a
 contradiction even when both are true (ui-copy-stance founding case). The
 fix is structural: the surface reads state through ONE seam. Measured:
 AWD D-034 (shell read engine internals via two paths → one query/command
-seam); NTUMail2TG D-006 (tray GUI believed tray mode while a headless
+seam); a mail-to-chat forwarding tool D-006 (tray GUI believed tray mode while a headless
 process ran); DIT `checkOllama()` probes the API, not whether the window is
 open — engine-online ≠ user-visible-offline, and the copy must not merge
 them. A walk that finds two paths reports a state-model finding, not a
@@ -175,7 +175,7 @@ location (「左側」「下方的綠色按鈕」); name the element instead (�
 Reflow (SC 1.4.10) is the check basis for content at 320 CSS px width —
 cited as a check, not as a compliance claim. Measured: DIT locales still say
 「沿左側結構逐步閱讀」 while CSS hides the desktop sidebar under 719 px;
-NTUMail2TG WelcomeForm clipped at 2560×1440 @150 % until DPI-aware sizing;
+a mail-to-chat forwarding tool's WelcomeForm clipped at 2560×1440 @150 % until DPI-aware sizing;
 AssetVault-GUI breadcrumb wrapped to three lines and broke a fixed 60 px
 header at 520 px; 3D-photo-engine's fixed 320 px panel had no media query.
 
