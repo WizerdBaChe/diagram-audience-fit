@@ -186,7 +186,7 @@ def build(tmp: Path) -> None:
         shot(b, OWNER, OUT / "owner-view.png", full=True, scale=1)
         shot(b, FLOW, OUT / "flowchart.png", clip={"x": 340, "y": 194, "width": 760, "height": 680}, scale=1)  # y 194: below the viewer's zoom bar
         # The one hop on the flowchart page sits where the 'no' branch crosses the dashed back-edge.
-        shot(b, FLOW, OUT / "line-hop.png", clip={"x": 760, "y": 420, "width": 260, "height": 130}, scale=3)
+        shot(b, FLOW, OUT / "line-hop.png", clip={"x": 780, "y": 479, "width": 160, "height": 80}, scale=4)  # below the zoom bar; ends before the next node so no label is cut
 
         # Tab-cycling animation of the five audit views.
         frames = tmp / "frames"
