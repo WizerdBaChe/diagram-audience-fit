@@ -34,6 +34,11 @@ Details in `docs/EVIDENCE.md` M1.
 - **Shipped files:** 50 → 53 under `reference-impl/` (new: `audit-ideal-first.md`, `envelope-output-selftest.mjs`,
   `viewer-check.mjs`; the audit measurement note keeps shipping, from the origin's new `view-pages/diagram-authoring/_notes/`).
   Unshipped referenced paths 86 → 106 (`verify/unshipped_paths.txt`).
+- **`LICENSE` scope path:** the MIT clause for code embedded in generated HTML pages named
+  `reference-impl/outputs/`, which holds only a Markdown record; it now names `reference-impl/view-pages/` and
+  `docs/self-portrait/`, where those pages are. A path correction, the licence terms are unchanged.
+- **Outbound edits** (BUILD-SPEC §9 items 2, 8, 9): short session ids, a described reader and a school name
+  (with a tool named after it) are generalised in the shipped copies.
 - **Not run this release:** `viewer-check.mjs` and the in-page geometry check in a browser. The origin's
   own record (19 pages pass, 2026-11-28, `tools/archdiag/MAINTENANCE.md`) is origin evidence only.
 - **README images:** `flowchart.png` and `line-hop.png` regenerated from the re-issued specimen (the viewer

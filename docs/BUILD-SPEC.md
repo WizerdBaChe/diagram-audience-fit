@@ -333,3 +333,8 @@ third party or a private location, and to keep everything that carries informati
    and a provenance line described one real person's situation (the kind of chat app they had used, their
    field of study, a deck written about them); both are generalised ("a student who has only used one chat
    app", "a deck") and the pronoun dropped.
+9. **A school name.** One provenance line in `part-principles.md` named a university course page, and
+   `skills/ux-walkthrough/references/decision-point-contract.md` named a small mail-forwarding tool after
+   the same school (four places): the first becomes "a university course chapter page", the tool
+   "a mail-to-chat forwarding tool"; its lesson ids (D-005, D-006) and the facts stay (1.6.0). The
+   screen carries a school pattern and its planted positive fires it.

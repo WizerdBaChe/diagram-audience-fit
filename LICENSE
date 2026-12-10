@@ -1,7 +1,7 @@
 This repository is dual-licensed by content type.
 
 - Code — every `.mjs`, `.js` and `.py` file, and program code embedded in the generated HTML pages
-  under `reference-impl/outputs/` — is licensed under the MIT License below.
+  under `reference-impl/view-pages/` and `docs/self-portrait/` — is licensed under the MIT License below.
 - Documentation and other content — Markdown files (skills, rules, references, specs, records),
   the prose and figures of the HTML pages, and images — is licensed under the Creative Commons
   Attribution 4.0 International License (CC BY 4.0); see `LICENSE-DOCS`.
