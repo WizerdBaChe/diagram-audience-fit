@@ -13,10 +13,16 @@ inputs, each two-sided with both asserted values printed; `rules/verification-la
 
 ## Measured for this release
 
-- **M1 Regeneration.** All three example pages rebuild from `reference-impl/` byte-identical to the
-  shipped files (sha256 `989f5b0f…fc57` audit page, `3b773da1…7e78` owner view, `2754419b…ac65`
-  flowchart specimen; full hashes in `verify/controls_run.txt`). The audit page and the flowchart
-  specimen changed hash in v1.5.0 (were `8439fe9b…3053` and `2c92bacb…285c`) only because the page
+- **M1 Regeneration.** Two of the three example pages rebuild from `reference-impl/` byte-identical
+  to the shipped files (sha256 `3b773da1…7e78` owner view, `068db0d1…31a1` flowchart specimen; full
+  hashes in `verify/controls_run.txt`). The audit page does not any more (v1.6.0): the shipped file
+  `989f5b0f…fc57` is the origin's frozen edition, issued before the in-figure viewer, and a rebuild
+  with the shipped library now emits `6e2bb45c…91f2`, the same drawing plus the viewer (zoom bar,
+  gestures, its script and style). The README audit animation is still cut from the shipped page, so
+  it shows no zoom bar. A1, A14 and A16 print rebuild hashes only (never the shipped file's), so they carry the new one. The
+  flowchart specimen changed hash in v1.6.0 (was `2754419b…ac65`) because the origin re-issued it with
+  the viewer; in v1.5.0 the audit page and the specimen changed hash (were `8439fe9b…3053` and
+  `2c92bacb…285c`) only because the page
   template gained one narrow-screen style line (`@media (max-width: 760px)`: tables scroll and long
   cells wrap); the drawing is unchanged. In v1.4.0 the audit page's hash changed (was `5dad793e…077f`)
   because its footnote names the example folder, which moved to `view-pages/`. Line hops remain the
@@ -42,7 +48,7 @@ inputs, each two-sided with both asserted values printed; `rules/verification-la
   and every excluded name on the list must all fire: at least 3 plus the number of excluded names;
   this run: 10 hits, 5 excluded names) and then reports 0 hits on the repo. The screen and its
   name list are the maintainer's and not shipped. The seven declared edits are in spec §9.
-- **M8 Unshipped references.** 86 origin paths are listed as mentioned but not shipped
+- **M8 Unshipped references.** 106 origin paths are listed as mentioned but not shipped
   (`verify/unshipped_paths.txt`: `verify/list_unshipped.py` plus the maintainer's path census, which
   since v1.4.0 also indexes the origin's `view-pages/`; about five entries are files that do ship under
   `reference-impl/` but are cited from the repo root, so the list over-counts slightly). v1.3.0 listed
@@ -126,14 +132,14 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
 | rule | enforced by | what the code checks — and what it does not |
 |---|---|---|
 | every node and edge carries a source (`ev`) | code: `tools/archdiag/schema.mjs:76`, `:107` (build fails) | that `ev` is a non-empty string; not that the source exists or supports the element; containers are not checked; `[assumed]` is not recognised |
-| a source anchor points at a real file and line range | code, opt-in: `tools/archdiag/anchors.mjs:167`, enabled by `archview.anchors` (`index.mjs:70`) | the path exists at the pinned commit and the range is inside the file; not that the line supports the edge; the three example pages do not enable it, the self-portrait build calls `resolveAnchors` directly (`docs/self-portrait/self-audit.build.mjs:118`) |
+| a source anchor points at a real file and line range | code, opt-in: `tools/archdiag/anchors.mjs:167`, enabled by `archview.anchors` (`index.mjs:73`) | the path exists at the pinned commit and the range is inside the file; not that the line supports the edge; the three example pages do not enable it, the self-portrait build calls `resolveAnchors` directly (`docs/self-portrait/self-audit.build.mjs:118`) |
 | diagram authoring stops and names a missing method file (`representation-models.md`, `view-integrity-checks.md`) before drawing | process only: `skills/diagram-authoring/SKILL.md:26` (Step 0 dependency self-check, v1.5.0) | — |
-| an untraced element is tagged `[assumed]` and gets a gap row | process only: `skills/diagram-authoring/SKILL.md:60` (Step 0) | — |
-| a reference with two or more candidates draws no edge, only a gap row | process only: `skills/diagram-authoring/SKILL.md:102` | — |
-| the drawing session does not sign its own gap table | process only: `skills/diagram-authoring/SKILL.md:162` | — |
-| a doubted edge (through a filter, truncation or condition, or a store node standing for two stores) gets a tracer run, listed as `tracer-run` or `tracer-skipped` | process only: `skills/diagram-authoring/SKILL.md:84` | — (no control here; see "Not claimed") |
-| same input, same bytes | code: no clock or randomness in the page bytes, LF normalised (`tools/archdiag/index.mjs:52`), sorted iteration in the router (`route.mjs:213`, `:239`); checked by control A1 in `verify/run_controls.py`, not by the build | reproducibility; not that the drawing is correct; the sidecar envelope does carry a clock stamp (`envelope.mjs:167`) |
-| sha256 receipt | code: printed to the terminal (`tools/archdiag/index.mjs:100-107`) | not written into the page; the sidecar's `fingerprint` is `none` (`envelope.mjs:178`); verifying means rebuilding and comparing |
+| an untraced element is tagged `[assumed]` and gets a gap row | process only: `skills/diagram-authoring/SKILL.md:71` (Step 0) | — |
+| a reference with two or more candidates draws no edge, only a gap row | process only: `skills/diagram-authoring/SKILL.md:116` | — |
+| the drawing session does not sign its own gap table | process only: `skills/diagram-authoring/SKILL.md:176` | — |
+| a doubted edge (through a filter, truncation or condition, or a store node standing for two stores) gets a tracer run, listed as `tracer-run` or `tracer-skipped` | process only: `skills/diagram-authoring/SKILL.md:98` | — (no control here; see "Not claimed") |
+| same input, same bytes | code: no clock or randomness in the page bytes, LF normalised (`tools/archdiag/index.mjs:55`), sorted iteration in the router (`route.mjs:213`, `:239`); checked by control A1 in `verify/run_controls.py`, not by the build | reproducibility; not that the drawing is correct; the sidecar envelope does carry a clock stamp (`envelope.mjs:276`) |
+| sha256 receipt | code: printed to the terminal (`tools/archdiag/index.mjs:100-107`) | not written into the page; the sidecar's `fingerprint` is `none` (`envelope.mjs:287`); verifying means rebuilding and comparing |
 | at most 3 declared crossings per view | code: `tools/archdiag/schema.mjs:52` (build fails) | the declared count; over 3 means split the view |
 | no overlap outranks fewer crossings | code, router `rev: 2` and later (default `rev: 4` since v1.3.0): `tools/archdiag/route.mjs:87` (shared-track penalty 1500 > crossing 1200) | edges without a common endpoint; the shipped audit page pins `rev: 1` (spec §3) |
 | a line keeps clear of foreign group boxes, titles, nodes, other lines and its own endpoints | code, warn: `tools/archdiag/clearance.mjs:123` (classes L4, L8–L17, via `layout.mjs:86`); router `rev: 3`/`rev: 4` prices them (`route.mjs:423`, `:430`) | geometry of the drawn segments only; a line that leaves its own box or detours outside every box warns as L16/L17 since v1.3.0; pages that pin an older router revision keep their bytes and warn |
@@ -147,11 +153,15 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
 | a reader edition keeps every limitation | report only: afgate `limits` (`afgate.py:343`) | lists the original's limitation lines; a human rules |
 | a reader edition carries no builder apparatus (paths, hashes, run ids) | code: afgate `voice` FAIL outside the provenance block (`afgate.py:172`, verdict at `:188`) | pattern match; known false positives are listed under "Not claimed" |
 | a reader edition ships as a pair with its original | process only: spec A12 (review) | — |
-| an audit build reads the audited sources frozen at a commit, never the live tree | process only: `skills/diagram-authoring/references/carrier-playbook.md:128` | — (the example builds read nothing from an audited repo) |
+| an audit build reads the audited sources frozen at a commit, never the live tree | process only: `skills/diagram-authoring/references/carrier-playbook.md:145` | — (the example builds read nothing from an audited repo) |
 | structure, module and org-chart asks are drawn by diagram authoring as a containment view | process only: `skills/diagram-authoring/SKILL.md:48` | — |
 | a reader's question picks the lead views (structure plus one task flow) the reader edition opens with | process only: `skills/audience-fit/SKILL.md:104` | — |
 | a reader diagram with no inherited vocabulary follows R14 (one numbered accent path, ≤ 4 dual-coded edge kinds, two text registers, gap ≥ one node width) and draws no icons (R7) | process only: `skills/audience-fit/references/presentational-view.md:144`, `:74` | the README workflow figure alone is checked by its own script: spacing and chip clearance (`docs/assets/pipeline.build.mjs:181`, `:198`), borders, terminal runs, edges through nodes, parallel gaps (`asserts()`, `:153`), text fit incl. capsule ends (`docs/assets/build_assets.py:109`); no shared tool enforces R14 on other diagrams |
 | a reader diagram does not let two kinds of line share one run (R16, v1.5.0) | process only: `skills/audience-fit/references/presentational-view.md:178` | the archdiag `fan-mixed` warning above covers diagrams built with archdiag; nothing checks other carriers |
+| a built page lets the reader zoom and pan a figure without losing page scroll (v1.6.0) | code, browser behaviour: `tools/archdiag/emit.mjs:217` (the viewer script, default on); checked on built pages by `tools/archdiag/viewer-check.mjs` | not run by `verify/run_controls.py` (it needs Playwright at an unshipped path) and not run for this release; the shipped flowchart page carries the viewer, the shipped audit page does not |
+| a rebuild at another output path rewrites the envelope; a case-only path difference on Windows does not (v1.6.0) | code: `tools/archdiag/envelope.mjs:272`, two-sided in `tools/archdiag/envelope-output-selftest.mjs` | the stored string only; whether a reader's tooling reads an envelope beside its output is outside this repo |
+| a successor view's declaration replaces older views without a cycle or a second successor (v1.6.0) | code: `tools/archdiag/envelope.mjs:164` (`checkSuperseded`, before the page is written) and `:187` (`markSuperseded`) | the declaration's shape and the envelopes beside the page; nothing checks that the older view is really obsolete |
+| a drawing delivered under diagram authoring carries every Step 0–6 artifact, and an audit drawing's ideal is drawn first from the requirements alone (v1.6.0) | process only: `skills/diagram-authoring/SKILL.md:60` and `:95` | nothing fails when a quick render is presented as this skill's output; the audit-mode procedure is `skills/diagram-authoring/references/audit-ideal-first.md` |
 
 ## Not claimed
 

@@ -39,7 +39,7 @@ diagram-audience-fit/
     ├── run_controls.py           機器驗收（每項同時跑會過／不會過兩種輸入）
     ├── controls_run.txt          我們這邊的執行紀錄（從乾淨 clone 跑）
     ├── list_unshipped.py         產生「沒附路徑」清單
-    └── unshipped_paths.txt       原檔提到但沒附的 86 個路徑
+    └── unshipped_paths.txt       原檔提到但沒附的 106 個路徑
 ```
 
 ## 元件與呼叫關係
@@ -103,9 +103,11 @@ flowchart TB
 | `topology.mjs` / `layout.mjs` | 拓撲與版面可讀性**警告**（不會讓建置失敗） |
 | `clearance.mjs` | 連線間距 (line clearance) 檢查：版面警告、路由器第 3、4 版的避讓成本、單頁命令列共用同一套；L16/L17 抓「線離開自己的框、繞遠路」；L10 `fan-mixed`（v1.5.0）抓「兩種外觀的線在同一節點前併成一段」，只有第 5 版（需自己指定）把它算進成本 |
 | `tokens.mjs` | 樣式 token 表＋對比度檢查 |
-| `emit.mjs` / `tables.mjs` | 輸出 SVG、頁面與節點／邊表 |
+| `emit.mjs` / `tables.mjs` | 輸出 SVG、頁面與節點／邊表；v1.6.0 起頁面預設帶圖內檢視器（縮放列、Ctrl／⌘＋滾輪或雙指縮放、放大後拖曳平移、符合畫面、全螢幕；`build()` 選項 `viewer: false` 關掉） |
+| `viewer-check.mjs` | 在**已建好的頁面**上實測檢視器行為（滾輪不吃掉換頁、縮放點不漂移、拖曳、邊界、列印…）；需要 Playwright（環境變數 `ARCHDIAG_PLAYWRIGHT` 指到它的 `index.mjs`），找不到就 exit 2；驗收腳本不跑它 |
 | `selfcheck.mjs` | 頁內幾何自檢（瀏覽器打開時執行） |
-| `envelope.mjs` / `anchors.mjs` | 快照封套與證據錨點（每個元素對回來源） |
+| `envelope.mjs` / `anchors.mjs` | 快照封套與證據錨點（每個元素對回來源）；封套會記下輸出路徑，換路徑重建就改寫封套，Windows 上只差大小寫視為同一處（v1.6.0） |
+| `envelope-output-selftest.mjs` | 上述「輸出路徑」的正反兩面自測（`envelope.mjs --selftest` 會呼叫它） |
 | `delta.mjs` | 兩版模型的差異 |
 | `flow-selftest.mjs` | 流程圖與跳線的雙向校準 |
 | `m1.mjs` | 收據回歸；需要原環境另一個元件，這裡跑不起來 |
@@ -148,7 +150,7 @@ python -X utf8 verify/run_controls.py reference-impl <一個還不存在的新�
 - `tools/archdiag/m1.mjs` 需要原環境另一個元件（沒附），在這裡跑不起來。
 - 模型裡有指向不存在節點的連線時，建置會失敗，路由器會點名是哪張圖、哪條連線、缺哪個 id（v1.0.2 起；之前是 `TypeError` 崩潰，規格 A3）。
 - 兩個檢查工具還沒修的已知缺口（設計層級，不是計算錯誤）列在 `docs/EVIDENCE.md` 的 Not claimed。
-- 原檔中提到的 86 個路徑**沒有附**（其他 skill、規則索引、審查紀錄、提案單、幾支別的檢查工具）；跑程式庫、檢查工具、範例都不需要它們。清單在 `verify/unshipped_paths.txt`。
+- 原檔中提到的 106 個路徑**沒有附**（其他 skill、規則索引、審查紀錄、提案單、幾支別的檢查工具）；跑程式庫、檢查工具、範例都不需要它們。清單在 `verify/unshipped_paths.txt`。
 - 文中的 hook、瀏覽器面板規則、決策紀錄、「使用者裁定」是原環境的機制，讀成「為什麼這樣設計」，不是你也得照做的規則。
 - 範例是原環境某個產品（一個貼文媒體下載工具）的稽核頁，內容與你無關，看的是做法與重畫前後的取捨。
 - 相對原檔的修改只有七類（其餘逐位元組相同）：外部交流對象的名稱與編號、一個 session 編號與本機分析頁路徑、原環境專案資料夾的磁碟根目錄改成 `<projects>`（工具類專案名與檔名保留）、家目錄路徑改成 `~/.claude`、研究專案的出處改寫成中性說法（日期與教訓編號保留）、作者個人寫作筆記的一節與指向它的一句不隨附、維護步驟 M7 裡維護者本機分享資料夾的位置改成「下一次發布」。逐條見規格第 9 節。

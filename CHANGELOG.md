@@ -2,6 +2,42 @@
 
 Versions are git tags; each GitHub release attaches a zip built from that tag.
 
+## v1.6.0 — 2026-12-10
+
+An in-figure viewer on every page the renderer builds, an ideal-first audit procedure, and the origin
+changes since v1.5.0 copied by the refresh script (origin commit `cfaf0a2ec`). 13 of 13 controls ok.
+The shipped audit page (the origin's frozen edition) no longer equals its own rebuild: the rebuild
+`6e2bb45c…` adds the viewer (the shipped file stays `989f5b0f…`); the flowchart specimen is the
+origin's re-issued page (`068db0d1…`, was `2754419b…`); the owner view keeps its bytes (`3b773da1…`).
+Details in `docs/EVIDENCE.md` M1.
+
+- **archdiag in-figure viewer (`emit.mjs`, `index.mjs`), default on:** each figure sits under a zoom bar;
+  Ctrl or ⌘ plus the wheel, or a touchpad pinch, zooms about the pointer (a plain wheel still scrolls the
+  page), a drag pans once zoomed, plus fit-to-screen and full screen. `build({ viewer: false })` emits the
+  page as before. New `viewer-check.mjs` tests the behaviour on built pages in a real browser (needs
+  Playwright, named by `ARCHDIAG_PLAYWRIGHT`; exits 2 without it; not part of `run_controls.py`).
+- **archdiag envelope (`envelope.mjs`):** the recorded `output` path is part of the "unchanged" check, so a
+  rebuild at another path rewrites the envelope, and on Windows a case-only difference counts as the same
+  path; new two-sided `envelope-output-selftest.mjs`, called from `envelope.mjs --selftest` (A15). New
+  `archview.supersedes`: a successor's build names the older views it replaces, and their envelopes get
+  `superseded_by`; a self reference, an id with no envelope beside the successor's page, a view already
+  superseded by another one, or a cycle throws before anything is written.
+- **diagram-authoring:** the audit-mode procedure "ideal first, then compare" moved to
+  `references/audit-ideal-first.md` (the ideal is drawn from the requirements alone by a dispatched agent;
+  every ideal-versus-actual difference is a gap row with a disposition); the skill now says a quick
+  render without the Step 0–6 artifacts is not this skill's output and the reply must say so; a raster
+  export shrunk by its page's CSS is a defect (resolution outranks file size).
+- **Design-axes principles:** each part-principle carries a management tag (`PP-id`, media, class,
+  enforcing tool); new principles on walkthroughs, 2D first, two-tier step motion and turning a
+  weakness into a signature; the roster pointer to the owner's voice section is dropped from the
+  shipped copy (BUILD-SPEC §9 item 6).
+- **Shipped files:** 50 → 53 under `reference-impl/` (new: `audit-ideal-first.md`, `envelope-output-selftest.mjs`,
+  `viewer-check.mjs`; the audit measurement note keeps shipping, from the origin's new `view-pages/diagram-authoring/_notes/`).
+  Unshipped referenced paths 86 → 106 (`verify/unshipped_paths.txt`).
+- **README images:** `flowchart.png` and `line-hop.png` regenerated from the re-issued specimen (the viewer
+  moved the figure down by its zoom bar; `docs/assets/build_assets.py` crops below it). The audit animation is
+  unchanged: it is cut from the shipped audit page, which still pins router revision 1.
+
 ## v1.5.0 — 2026-11-18
 
 Two kinds of line never share one run. Fixed at the origin and copied by the refresh script; reported

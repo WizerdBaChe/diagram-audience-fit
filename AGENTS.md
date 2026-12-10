@@ -16,6 +16,9 @@
   `node topology.mjs`); `archdiag/rev-ab.mjs` (an origin maintenance tool; only its `--selftest` runs
   here) spawns `node` builds and `git`, may launch a headless browser for overlays, writes and removes
   `_revab-*` copies beside each build and restores a tracked file it touched with `git checkout --`;
+  `archdiag/viewer-check.mjs` (not run by the acceptance script) drives a headless browser through a
+  Playwright install named by `ARCHDIAG_PLAYWRIGHT` (default: the unshipped sibling `tools/ui-shot`)
+  and exits 2 without it;
   nothing else in the library or gate starts a process; the acceptance script copies `reference-impl/` into a scratch folder, mutates and deletes it.
 - **If you only read and do not execute:** read `docs/EVIDENCE.md`, then `verify/controls_run.txt` as
   the result record, then the two `SKILL.md` files. Everything below this section is installation
@@ -91,7 +94,7 @@ scripts import `../../tools/archdiag/*.mjs` relative to `view-pages/diagram-auth
 ## What not to adopt
 
 Mentions of hooks, a browser-pane protocol, a process ledger, `ops/*` files and "user ruling" are the
-origin environment's mechanisms and decision records. Read them as the reason a rule exists. The 86
+origin environment's mechanisms and decision records. Read them as the reason a rule exists. The 106
 paths listed in `verify/unshipped_paths.txt` are not shipped; none is needed to run the library, the
 gate or the examples (`tools/archdiag/m1.mjs` is the one shipped file that needs them).
 
