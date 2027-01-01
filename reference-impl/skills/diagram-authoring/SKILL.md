@@ -22,6 +22,24 @@ Two rule files sit beside this one and are not repeated here: which view
 answers which question, `references/representation-models.md`; whether a view
 is sound, `references/view-integrity-checks.md`.
 
+## Where this pack's files are
+
+Paths below that start with `tools/`, `rules/`, `skills/`, `view-pages/` or `~/.claude/` start at the
+PACK ROOT: the folder that holds `skills/`, two levels above the folder of this file (after a plugin
+install everything sits there together; after a hand install it is `~/.claude`).
+
+- Before the first build or gate run, check that `<pack root>/tools/archdiag/index.mjs` exists. If it
+  does not, this skill was installed without its library: STOP, say so, and give the user this line:
+  `/plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit`. Do not draw
+  by hand instead.
+- The figure its maker checks, when it is saved as a file, is built with that library (`build()` in
+  `index.mjs`, usage in `tools/archdiag/README.md`), not with SVG written by hand: the library gives every
+  line its source field, the marks for who does it and 必看 (must look), and the in-page self-check. What
+  it cannot draw may be drawn by hand; say so in the delivery.
+- Build scripts and pictures go in the user's own project, never in the pack root (an update replaces
+  that folder). Import the library by absolute `file:///` address.
+- A cited path that is not in the pack root is a record of the origin environment; go on without it.
+
 ## Before drawing — read both rule files
 
 Sketch mode skips this. For every other mode, read `references/representation-models.md` and

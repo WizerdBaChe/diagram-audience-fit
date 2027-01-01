@@ -2,6 +2,21 @@
 
 Versions are git tags; each GitHub release attaches a zip built from that tag.
 
+## v1.8.0 — 2027-01-01
+
+One line installs the pack, and the README opens with what you get. The library, the gate and the example pages
+are those of v1.7.0 (origin commit `21749b82d`; one log line in `MAINTENANCE.md` differs). 13 of 13 controls ok,
+with the same values.
+
+- **Claude Code plugin:** the repository is its own marketplace (`.claude-plugin/marketplace.json`). The plugin is the
+  whole `reference-impl/`, so the two skills arrive with the drawing library and the gate:
+  `/plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit` (Claude Code 2.1.275 or later).
+  If you already have the skills in `~/.claude/skills/`, remove that copy or stay with it; do not keep both.
+- **Both skills:** a new first section, "Where this pack's files are". Paths start at the folder that holds `skills/`; a
+  skill that finds no library stops and gives the install line; the figure its maker checks is built with the library.
+- **README (both languages):** new title, hero (`three_readers.py`), install section, a table by reader, and only the
+  newest release; older notes are in this file. The self-portrait moved from the hero to the examples.
+
 ## v1.7.0 — 2027-01-01
 
 Marks for who sets a line going, why it takes a person, where someone must look and what someone sees; three

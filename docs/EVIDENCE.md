@@ -1,7 +1,7 @@
 ---
 layer: share-repo evidence
 audience: agent (builder) and human
-version: 1.7.0
+version: 1.8.0
 ---
 
 # Evidence — what is measured, what each rule came from, which rules code enforces, what is not claimed
@@ -102,6 +102,20 @@ inputs, each two-sided with both asserted values printed; `rules/verification-la
   failed that check on wide text (4 `label-overlap` on a probe page, 0 after the fix); the self-test carries
   the case.
 
+- **M15 Plugin install and first drawing (v1.8.0).** On Windows 11, Claude Code 2.1.358, an empty
+  `CLAUDE_CONFIG_DIR`, and git told to fetch this repository's address from a local copy of it (so the line was
+  tried before it was public): `/plugin install`'s command-line twin with `--marketplace
+  WizerdBaChe/diagram-audience-fit` installs both skills, `tools/archdiag/` and the gate. Then a headless session (Claude
+  Sonnet) was given the installed folder, three made-up files and the README's example sentence. Before the
+  skills said "build with that library" it drew both pages by hand-written SVG (1 run of 1); after, both pages
+  came from the installed `tools/archdiag` and their in-page check reports PASS (2 runs of 2). Negative side: the
+  same skills without `tools/`, asked to draw with the library → no file written, the missing path named (1 of 1).
+  These runs had the maintainer's own global rules loaded, so they show that the install works, not how every
+  session behaves. Nobody but the model looked at the pages drawn.
+- **M16 The README hero.** `docs/assets/three_readers.py --selftest`: both languages 0 fit FAIL and in-page
+  geometry PASS on panel 2; steps too long for their box → FAIL. The owner accepted the layout and the title on
+  2027-01-01 from the Chinese picture; the English one was read by the model only.
+
 ## Origin records behind the rules (read the cited file for the full account)
 
 - **Environment as the audit source; `reality-gap`.** An audit of a shared design layer (2026-10-11)
@@ -147,11 +161,12 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
 |---|---|---|
 | every node and edge carries a source (`ev`) | code: `tools/archdiag/schema.mjs:80`, `:124` (build fails) | that `ev` is a non-empty string; not that the source exists or supports the element; containers are not checked; `[assumed]` is not recognised |
 | a source anchor points at a real file and line range | code, opt-in: `tools/archdiag/anchors.mjs:198`, enabled by `archview.anchors` (`index.mjs:73`) | the path exists at the pinned commit and the range is inside the file; not that the line supports the edge; the three example pages do not enable it, the self-portrait build calls `resolveAnchors` directly (`docs/self-portrait/self-audit.build.mjs:118`) |
-| diagram authoring stops and names a missing method file (`representation-models.md`, `view-integrity-checks.md`) before drawing | process only: `skills/diagram-authoring/SKILL.md:28` (Step 0 dependency self-check, v1.5.0) | — |
-| an untraced element is tagged `[assumed]` and gets a gap row | process only: `skills/diagram-authoring/SKILL.md:67` (Step 0) | — |
-| a reference with two or more candidates draws no edge, only a gap row | process only: `skills/diagram-authoring/SKILL.md:112` | — |
-| the drawing session does not sign its own gap table | process only: `skills/diagram-authoring/SKILL.md:176` | — |
-| a doubted edge (through a filter, truncation or condition, or a store node standing for two stores) gets a tracer run, listed as `tracer-run` or `tracer-skipped` | process only: `skills/diagram-authoring/SKILL.md:94` | — (no control here; see "Not claimed") |
+| diagram authoring stops and names a missing method file (`representation-models.md`, `view-integrity-checks.md`) before drawing | process only: `skills/diagram-authoring/SKILL.md:46` (Step 0 dependency self-check, v1.5.0) | — |
+| a skill installed without its library stops before drawing; the figure its maker checks is built with the library (v1.8.0) | process only: `skills/diagram-authoring/SKILL.md:27`, `skills/audience-fit/SKILL.md:19` | — (tried, M15) |
+| an untraced element is tagged `[assumed]` and gets a gap row | process only: `skills/diagram-authoring/SKILL.md:85` (Step 0) | — |
+| a reference with two or more candidates draws no edge, only a gap row | process only: `skills/diagram-authoring/SKILL.md:130` | — |
+| the drawing session does not sign its own gap table | process only: `skills/diagram-authoring/SKILL.md:194` | — |
+| a doubted edge (through a filter, truncation or condition, or a store node standing for two stores) gets a tracer run, listed as `tracer-run` or `tracer-skipped` | process only: `skills/diagram-authoring/SKILL.md:112` | — (no control here; see "Not claimed") |
 | same input, same bytes | code: no clock or randomness in the page bytes, LF normalised (`tools/archdiag/index.mjs:55`), sorted iteration in the router (`route.mjs:213`, `:239`); checked by control A1 in `verify/run_controls.py`, not by the build | reproducibility; not that the drawing is correct; the sidecar envelope does carry a clock stamp (`envelope.mjs:290`) |
 | sha256 receipt | code: printed to the terminal (`tools/archdiag/index.mjs:129`) | not written into the page; the sidecar's `fingerprint` is `none` (`envelope.mjs:301`); verifying means rebuilding and comparing |
 | at most 3 declared crossings per view | code: `tools/archdiag/schema.mjs:56` (build fails) | the declared count; over 3 means split the view |
@@ -168,9 +183,9 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
 | a reader edition carries no builder apparatus (paths, hashes, run ids) | code: afgate `voice` FAIL outside the provenance block (`afgate.py:199`, verdict at `:215`) | pattern match; known false positives are listed under "Not claimed" |
 | a reader edition ships as a pair with its original | process only: spec A12 (review) | — |
 | an audit build reads the audited sources frozen at a commit, never the live tree | process only: `skills/diagram-authoring/references/carrier-playbook.md:147` | — (the example builds read nothing from an audited repo) |
-| structure, module and org-chart asks are drawn by diagram authoring as a containment view | process only: `skills/diagram-authoring/SKILL.md:44` | — |
-| a reader's question picks the lead views (structure plus one task flow) the reader edition opens with | process only: `skills/audience-fit/SKILL.md:86` | — |
-| a reader diagram with no inherited vocabulary follows R14 (one numbered accent path, ≤ 4 dual-coded edge kinds, two text registers, gap ≥ one node width) and draws no icons (R7) | process only: `skills/audience-fit/references/presentational-view.md:144`, `:74` | the README workflow figure alone is checked by its own script: spacing and chip clearance (`docs/assets/pipeline.build.mjs:181`, `:198`), borders, terminal runs, edges through nodes, parallel gaps (`asserts()`, `:153`), text fit incl. capsule ends (`docs/assets/build_assets.py:110`); no shared tool enforces R14 on other diagrams |
+| structure, module and org-chart asks are drawn by diagram authoring as a containment view | process only: `skills/diagram-authoring/SKILL.md:62` | — |
+| a reader's question picks the lead views (structure plus one task flow) the reader edition opens with | process only: `skills/audience-fit/SKILL.md:104` | — |
+| a reader diagram with no inherited vocabulary follows R14 (one numbered accent path, ≤ 4 dual-coded edge kinds, two text registers, gap ≥ one node width) and draws no icons (R7) | process only: `skills/audience-fit/references/presentational-view.md:144`, `:74` | the README workflow figure alone is checked by its own script: spacing and chip clearance (`docs/assets/pipeline.build.mjs:181`, `:198`), borders, terminal runs, edges through nodes, parallel gaps (`asserts()`, `:153`), text fit incl. capsule ends (`docs/assets/build_assets.py:114`); no shared tool enforces R14 on other diagrams |
 | a reader diagram does not let two kinds of line share one run (R16, v1.5.0) | process only: `skills/audience-fit/references/presentational-view.md:178` | the archdiag `fan-mixed` warning above covers diagrams built with archdiag; nothing checks other carriers |
 | a built page lets the reader zoom and pan a figure without losing page scroll (v1.6.0) | code, browser behaviour: `tools/archdiag/emit.mjs:300` (the viewer script, default on); checked on built pages by `tools/archdiag/viewer-check.mjs` | not run by `verify/run_controls.py` (it needs Playwright at an unshipped path) and not run for this release; the shipped flowchart page carries the viewer, the shipped audit page does not |
 | a rebuild at another output path rewrites the envelope; a case-only path difference on Windows does not (v1.6.0) | code: `tools/archdiag/envelope.mjs:286`, two-sided in `tools/archdiag/envelope-output-selftest.mjs` | the stored string only; whether a reader's tooling reads an envelope beside its output is outside this repo |
@@ -178,7 +193,7 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
 | a must-look mark says what goes wrong when nobody looks; a reason for a person stands only on a person's line (v1.7.0) | code: `tools/archdiag/schema.mjs` (the `must`, `seen`, `why` checks; build fails) | that the text is there; not that it is true, nor that nothing later would catch the error |
 | at most three must-look tags in a view, marks that do not repeat on most lines or boxes, one move drawn once (v1.7.0) | code, warn: `tools/archdiag/layout.mjs` L18, L19 | counts on the model; which three matter most is a human choice |
 | an important figure states why this view and not another in four lines (v1.7.0) | process only: `skills/diagram-authoring/references/representation-models.md` | — |
-| a drawing delivered under diagram authoring carries every Step 0–6 artifact, and an audit drawing's ideal is drawn first from the requirements alone (v1.6.0) | process only: `skills/diagram-authoring/SKILL.md:56` and `:91` | nothing fails when a quick render is presented as this skill's output; the audit-mode procedure is `skills/diagram-authoring/references/audit-ideal-first.md` |
+| a drawing delivered under diagram authoring carries every Step 0–6 artifact, and an audit drawing's ideal is drawn first from the requirements alone (v1.6.0) | process only: `skills/diagram-authoring/SKILL.md:74` and `:109` | nothing fails when a quick render is presented as this skill's output; the audit-mode procedure is `skills/diagram-authoring/references/audit-ideal-first.md` |
 
 ## Not claimed
 
@@ -187,10 +202,12 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
   library, must look, why and seen on an overlay trial, not yet as the library draws them); the origin's
   human gates applied to the originals only. The README workflow figure (zh-TW) was seen and accepted
   by the owner on 2026-11-05; its English edition was read by the model only.
-- Other platforms or runtimes: only Windows 11, Node 24.22.1, Python 3.12.7 were run.
+- Other platforms or runtimes: only Windows 11, Node 24.22.1, Python 3.12.7 were run; the plugin on Claude Code
+  2.1.358 only.
+- That an AI answers better from the written data than from a picture: never tested, and the README does not say it.
 - `m1.mjs` was not run from this repo: it needs the origin's envelope discovery (not shipped).
 - The in-page geometry check (spec A6) was not executed in a browser for this release, and neither was
-  `viewer-check.mjs`; the in-page check was run on the README marks figure only (M14). The origin's own browser record for the viewer (19 pages pass, 2026-11-28, in the
+  `viewer-check.mjs`; the in-page check was run on the README hero and marks figures (M14, M16). The origin's own browser record for the viewer (19 pages pass, 2026-11-28, in the
   shipped `tools/archdiag/MAINTENANCE.md`) is origin evidence, not a run here. The README audit
   animation is cut from the shipped audit page, which has no viewer, so nothing here shows the zoom bar
   working.

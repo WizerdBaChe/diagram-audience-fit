@@ -9,6 +9,7 @@
 ```text
 diagram-audience-fit/
 ├── README.md / README.en.md      宣傳與快速上手（中文／英文）
+├── .claude-plugin/               marketplace.json：本 repo 就是外掛市集，外掛＝整個 reference-impl/
 ├── AGENTS.md                     agent 入口：閱讀順序、第一個指令、安裝對照表、改編規則
 ├── llms.txt                      機器讀的文件索引
 ├── CHANGELOG.md                  版本紀錄（版本 = git tag）
@@ -19,7 +20,7 @@ diagram-audience-fit/
 │   ├── BUILD-SPEC.md             規格（英文）：§0–§9，驗收表 A1–A17
 │   ├── EVIDENCE.md               實測紀錄、規則出處、沒有宣稱的事
 │   ├── self-portrait/            用本 repo 的方法畫本 repo：探針、工程版、讀者版（各附建置腳本）
-│   └── assets/                   README 用圖＋重生腳本 build_assets.py、運作流程圖 pipeline.build.mjs
+│   └── assets/                   README 用圖＋重生腳本 build_assets.py、主圖 three_readers.py、運作流程圖 pipeline.build.mjs
 ├── reference-impl/               原環境 ~/.claude 的實際原檔（逐位元組，宣告修改見規格 §9）
 │   ├── skills/
 │   │   ├── diagram-authoring/    畫圖的做法本體＋選型表、視圖健全性檢查、記號精準度、載體手冊
@@ -147,7 +148,7 @@ python -X utf8 verify/run_controls.py reference-impl <一個還不存在的新�
 ## 範圍與限制
 
 - 只在 **Windows 11 + Node 24.22 + Python 3.12** 實跑過。
-- 頁內幾何自檢（規格 A6）這次只在說明首頁的標記範例圖上跑過（通過），三張範例頁沒有重跑，`viewer-check.mjs`（縮放列行為）也沒跑（原環境自己的瀏覽器紀錄：19 頁通過，2026-11-28，見 `MAINTENANCE.md`，那是原環境的證據）；外觀也沒有為這一版重新人工確認，原頁當初的人工驗收只適用原頁。
+- 頁內幾何自檢（規格 A6）這次只在說明首頁的主圖（中英各一）和標記範例圖上跑過（通過），三張範例頁沒有重跑，`viewer-check.mjs`（縮放列行為）也沒跑（原環境自己的瀏覽器紀錄：19 頁通過，2026-11-28，見 `MAINTENANCE.md`，那是原環境的證據）；外觀也沒有為這一版重新人工確認，原頁當初的人工驗收只適用原頁。
 - `tools/archdiag/m1.mjs` 需要原環境另一個元件（沒附），在這裡跑不起來。
 - 模型裡有指向不存在節點的連線時，建置會失敗，路由器會點名是哪張圖、哪條連線、缺哪個 id（v1.0.2 起；之前是 `TypeError` 崩潰，規格 A3）。
 - 兩個檢查工具還沒修的已知缺口（設計層級，不是計算錯誤）列在 `docs/EVIDENCE.md` 的 Not claimed。
@@ -173,7 +174,7 @@ python -X utf8 verify/run_controls.py reference-impl <一個還不存在的新�
 
 ## 自畫像：用本 repo 的方法畫本 repo
 
-[`docs/self-portrait/`](self-portrait/) 是 README 主圖的來源，也是這套做法的完整示範（照規格 §2 的順序）：
+[`docs/self-portrait/`](self-portrait/) 是 README 範例區「這個 repo 自己畫自己」那張圖的來源，也是這套做法的完整示範（照規格 §2 的順序）：
 
 1. **來源**：`probe_refs.py` 實讀 `reference-impl/` 的 44 個文字檔，記下每一條檔案間的引用（匯入、路徑引用、skill 互相點名），寫成 `refs.json`。圖不是照資料夾結構猜的。
 2. **工程版**：`self-audit.build.mjs` 的每條線都從 `refs.json` 查出處（查不到就建置失敗），再用 `anchors.mjs` 在固定 commit 上逐一核對檔案與行號；程式庫的 schema 不接受宣告超過 3 個交叉，所以版面重排到實際交叉 3 個（建置時印出 route stats）。頁內附缺口報告與覆蓋宣告。
@@ -203,6 +204,12 @@ python -X utf8 docs/assets/build_assets.py
 ```
 
 範例頁改了就重跑。圖片位元組會因字型渲染而不同，不宣稱可逐位元組重現；頁面本身才是可重現的。
+
+主圖（一個流程、三種讀者）由 [`three_readers.py`](assets/three_readers.py) 產生：② 用隨附的程式庫照 [`three-readers.build.mjs`](assets/three-readers.build.mjs) 的模型畫，③ 印同一份模型的各列，① 的文字是手寫的重畫。只重生這兩張（`--selftest` 另外故意放進太長的字，確認溢出會被抓到）：
+
+```text
+python -X utf8 docs/assets/build_assets.py --only three --selftest
+```
 
 「標記」範例圖由 [`marks.build.mjs`](assets/marks.build.mjs) 用隨附的程式庫畫出來，`build_assets.py --only marks` 只重生這一張。
 

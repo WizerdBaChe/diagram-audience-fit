@@ -1,7 +1,7 @@
 ---
 layer: share-repo spec
 audience: agent (builder)
-version: 1.7.0
+version: 1.8.0
 snapshot: 2027-01-01
 ---
 
@@ -66,6 +66,10 @@ from `skills/product-design-thinking/references/` to `skills/diagram-authoring/r
 table gains rows for differences, classes and dense relations plus a four-line reason for the view chosen.
 The defects an outside reader's review reported on 2026-12-24 are fixed (`CHANGELOG.md`). Example page
 hashes are as in 1.6.0.
+**Since 1.7.0 (release 1.8.0):** the repository is its own Claude Code plugin marketplace
+(`.claude-plugin/marketplace.json`; the plugin is the whole `reference-impl/`, so the skills arrive with the
+library and the gate), and both skills open with "Where this pack's files are": paths start at the folder that
+holds `skills/`, and a skill without its library stops (§9 edit 10). The library and the gate are unchanged.
 
 ## 0. What it is, in one paragraph
 
@@ -366,3 +370,7 @@ third party or a private location, and to keep everything that carries informati
    the same school (four places): the first becomes "a university course chapter page", the tool
    "a mail-to-chat forwarding tool"; its lesson ids (D-005, D-006) and the facts stay (1.6.0). The
    screen carries a school pattern and its planted positive fires it.
+10. **Where the files are (added, not removed).** `skills/diagram-authoring/SKILL.md` and
+   `skills/audience-fit/SKILL.md` each gain one section, "Where this pack's files are" (1.8.0): the origin
+   keeps its files in `~/.claude`, a plugin install does not. It names the pack root, stops when
+   `tools/archdiag/index.mjs` is missing and keeps the user's work out of the plugin folder.

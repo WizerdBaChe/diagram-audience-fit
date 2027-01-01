@@ -6,8 +6,10 @@ Maintainer tool, not part of the capability: needs Python Playwright with Chromi
     python -X utf8 docs/assets/build_assets.py            # from the repo root
 
 Inputs  : reference-impl/view-pages/diagram-authoring/*.html (the shipped example pages)
-Inputs also: docs/self-portrait/self-audit.html + self-owner-view.html (the hero pair)
-Outputs : docs/assets/hero.zh-TW.png, hero.en.png, audit-tabs.gif, line-hop.png,
+Inputs also: docs/self-portrait/self-audit.html + self-owner-view.html (the self-portrait pair)
+Outputs : docs/assets/three-readers.zh-TW.png, three-readers.en.png (the README hero, from three_readers.py;
+          --only three [--selftest] renders just them), hero.zh-TW.png, hero.en.png (the self-portrait pair),
+          audit-tabs.gif, line-hop.png,
           flowchart.png, owner-view.png, marks.png (from marks.build.mjs; --only marks renders just it),
           pipeline.zh-TW.png + pipeline.en.png (from the SVGs; run
           node docs/assets/pipeline.build.mjs [--lang en] first; --only pipeline [--selftest] renders just them)
@@ -22,6 +24,8 @@ import tempfile
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
+
+from three_readers import three_readers
 
 REPO = Path(__file__).resolve().parents[2]
 PAGES = REPO / "reference-impl" / "view-pages" / "diagram-authoring"
@@ -185,7 +189,7 @@ def build(tmp: Path) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
         b = p.chromium.launch()
-        # Hero = the self-portrait pair (this repo drawn by its own method). Diagram regions
+        # hero.*.png = the self-portrait pair (this repo drawn by its own method). Diagram regions
         # measured on those pages at 1440 px viewport width.
         audit_png = tmp / "audit.png"
         shot(b, SELF_ENG, audit_png, clip={"x": 150, "y": 228, "width": 1140, "height": 646})
@@ -238,6 +242,12 @@ if __name__ == "__main__":
             code = pipeline(b, Path(d), selftest="--selftest" in sys.argv)
             b.close()
         sys.exit(2 if code else 0)
+    if "--only" in sys.argv and sys.argv[sys.argv.index("--only") + 1] == "three":
+        with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
+            b = p.chromium.launch()
+            code = three_readers(b, Path(d), selftest="--selftest" in sys.argv)
+            b.close()
+        sys.exit(2 if code else 0)
     if "--only" in sys.argv and sys.argv[sys.argv.index("--only") + 1] == "marks":
         with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
             b = p.chromium.launch()
@@ -250,6 +260,7 @@ if __name__ == "__main__":
             b = p.chromium.launch()
             pipeline(b, Path(d))
             marks(b, Path(d))
+            three_readers(b, Path(d))
             b.close()
     for f in sorted(OUT.glob("*.*")):
         if f.suffix in {".png", ".gif"}:

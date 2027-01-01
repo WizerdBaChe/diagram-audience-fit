@@ -2,7 +2,7 @@
 
 ## What this repository is (facts, for any reader)
 
-- **Contents:** two agent skills (`diagram-authoring`, `audience-fit`), a Node renderer library
+- **Contents:** a Claude Code plugin (`.claude-plugin/marketplace.json`, plugin root `reference-impl/`) holding two agent skills (`diagram-authoring`, `audience-fit`), a Node renderer library
   (`archdiag`, no third-party dependencies) and a stdlib-only Python gate (`afgate`), plus worked
   example pages and two-sided acceptance controls. Index: `llms.txt`.
 - **What is enforced by code and what is only a workflow rule:** `docs/EVIDENCE.md` "Enforcement map".
@@ -62,7 +62,23 @@ python -X utf8 verify/run_controls.py reference-impl <a-new-empty-dir>
 - Then read spec §8 and list, for your user to confirm, which origin paths and tools map to what in
   their environment. Do not start adapting until they confirm.
 
-## Installing into a Claude Code style environment
+## Installing as a Claude Code plugin (shortest way)
+
+Claude Code 2.1.275 or later, typed by your user in the session:
+
+```
+/plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit
+```
+
+- It copies `reference-impl/` into the plugin cache: both skills, `tools/archdiag`, the gate, rules and
+  examples together. No hooks, no MCP servers, no background process. Skills appear as
+  `diagram-audience-fit:diagram-authoring` and `diagram-audience-fit:audience-fit`.
+- It follows the repository's default branch, which moves only at a release; to pin a tag, use the hand
+  install below.
+- Installers that copy only a skill folder leave the library behind; the skills then stop and say so.
+- Do not keep both this plugin and a hand install of the same skills: two copies answer the same request.
+
+## Installing by hand into a Claude Code style environment
 
 The tree under `reference-impl/` maps 1:1 onto a `~/.claude` home:
 

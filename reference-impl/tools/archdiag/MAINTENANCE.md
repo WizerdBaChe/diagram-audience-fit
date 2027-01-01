@@ -856,7 +856,7 @@ legibility router, already-issued pages (tg-outpost included) are not redrawn.
   differs, the retired page that was left unissued on 2026-11-28 (viewer). M6 not run: a label
   without the new fields keeps its numbers.
 - **Readers (M7)**: notation-precision §1 and §2, presentational-view R17. The public pack
-  diagram-audience-fit is not synced; that waits for the owner.
+  diagram-audience-fit carries it since v1.7.0 (2027-01-01).
 - **visual_review**: accepted (owner, 2027-01-01, 「我覺得不錯」, on the Chinese site trial pictures).
 
 ## Log — 2027-01-01 (later): must look, why a person, seen by someone; L19

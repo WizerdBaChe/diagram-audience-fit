@@ -2,38 +2,50 @@
 
 # diagram-audience-fit
 
-**Make an AI agent draw architecture diagrams where every line traces to a source — then redraw the same findings for people who didn't build the system.**
+### Your colleague gets it. Your AI can read it.
 
-Two Claude Code skills + a zero-install Node diagram library + a Python gate + real worked examples and acceptance scripts.
+Hand a process or a system to your AI and get a diagram for your colleague, one you can check yourself, and the data behind it for the AI. Free and open source.
 
 [繁體中文](README.md) · **English**
 
 [![release](https://img.shields.io/github/v/release/WizerdBaChe/diagram-audience-fit?style=flat-square)](https://github.com/WizerdBaChe/diagram-audience-fit/releases/latest)
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-1f2328?style=flat-square)](#install)
 [![code: MIT](https://img.shields.io/badge/code-MIT-22863a?style=flat-square)](LICENSE)
 [![docs: CC BY 4.0](https://img.shields.io/badge/docs-CC_BY_4.0-22863a?style=flat-square)](LICENSE-DOCS)
-[![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-1f2328?style=flat-square)](AGENTS.md)
-[![Node 24](https://img.shields.io/badge/node-24_tested-1f2328?style=flat-square)](docs/DEVELOPER.md)
-[![Python 3.12](https://img.shields.io/badge/python-3.12_tested-1f2328?style=flat-square)](docs/DEVELOPER.md)
-[![npm install: none](https://img.shields.io/badge/npm_install-none-1f2328?style=flat-square)](docs/DEVELOPER.md)
 
-[Examples](#at-a-glance) · [Quick start](#quick-start-hand-it-to-your-agent) · [How it works](#how-it-works) · [Developer guide (zh-TW)](docs/DEVELOPER.md) · [Agent entry](AGENTS.md) · [Changelog](CHANGELOG.md)
+<img src="docs/assets/three-readers.en.png" alt="One process drawn for three readers. First, for a colleague: notice is ready, check the date, it goes public, with the middle step in blue. Second, for you to check: calendar, draft, notice and log joined by three lines; the line where a person publishes carries a must-look tag saying the wrong date is out if nobody looks. Third, for the AI: the same data as a tree, each line with who does it and its source." width="960">
 
-<img src="docs/assets/hero.en.png" alt="This repo drawn by its own method. Left, the engineering view: methods, code and examples in three columns, 20 edges each traced to a file and line. Right, the reader view: the same model redrawn as 8 nodes, your system, the drawing method, the drawing library, the audit diagram, audience fit, the reader-edition gate, the acceptance script and the owner's diagram. The arrow between them reads: redraw, don't annotate." width="960">
+<sub>A made-up example. ② is drawn by a program from the data in ③; ① is laid out for this page, what you actually get is a simplified flowchart. Script: <a href="docs/assets/three_readers.py"><code>docs/assets/three_readers.py</code></a>. The marks in ② are Chinese for now: 人 a person, 程 a program, 必看 must look, 不看 if nobody does.</sub>
 
-<sub>The image above is produced by this repository itself: a probe reads the references between files → engineering view (every citation resolved at the pinned commit, tag v1.0.0; the drawing shows the v1.0.0 file structure) → reader view (reader-edition gate 0 FAIL, run recorded in <code>afgate_run.txt</code>). Labels inside the diagrams are Traditional Chinese. Both pages and their build scripts: <a href="docs/self-portrait/"><code>docs/self-portrait/</code></a>.</sub>
+[Install](#install) · [Examples](#at-a-glance) · [How it works](#how-it-works) · [Limits](#limits-summary) · [Developer guide (zh-TW)](docs/DEVELOPER.md) · [Agent entry](AGENTS.md)
 
 </div>
 
+## Install
+
+Paste this into Claude Code (2.1.275 or later):
+
+```text
+/plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit
+```
+
+Once it's installed, just tell it:
+
+> Draw how this project works so I can check it, then redraw it for a colleague who has never touched the code.
+
+Drawing needs [Node](https://nodejs.org/) 24, and the check on the colleague's version needs Python 3.12; there is no `npm install`. For another agent, or to verify before installing, see [Other ways to install](#other-ways-to-install).
+
 ## What it solves
 
-Ask an AI to draw your system's architecture and you usually get one of two things: **a pretty diagram whose lines are guessed**, or an accurate one **only its author can read**.
+Ask an AI for a diagram and it may look great while its lines are guesses. Even an accurate one is often readable only by the person who made it.
 
-This repository connects both ends:
-
-| | What you get | How it is kept honest |
+| For | What you get | Why you can rely on it |
 |---|---|---|
-| **① Diagram authoring** | architecture, state machine, flowchart and audit view sets | every node and edge traces to a listed source or carries `[assumed]`; a text model comes before the picture; the page carries its own geometry self-check; a **gap report** (what the data cannot answer) always ships |
-| **② Audience fit** | editions for owners, managers, non-engineers | change the reader, never the findings: numbers, causal strength, scope and limits are never softened; the rewrite ships paired with the original |
+| **A colleague who didn't build it** | A redrawn picture with only what they need to do or know | The method requires numbers, limits and problems to stay as serious as they are, and it ships with the original |
+| **You** | The full picture, with the places you must check tagged 必看 (must look) and what goes wrong if you skip them | Every line has to name its source, one without a source is marked `[assumed]`, and what the sources can't answer goes into a gap report |
+| **Your AI** | The written data behind the picture: rows of from, to, who and source | A program draws your full picture from this same data |
+
+Some of this is enforced by code and some rests on people looking; [Limits](#limits-summary) says which. Below are real examples, starting with one redrawn for people who weren't involved.
 
 ## At a glance
 
@@ -41,38 +53,20 @@ This repository connects both ends:
 <tr>
 <td width="50%" valign="top">
 
+**Redrawn for people who weren't involved**<br>
+<sub>no annotations bolted onto the engineering diagram: a redraw with a few readable nodes, numbered back to the original's findings</sub>
+
+<a href="docs/assets/owner-view.png"><img src="docs/assets/owner-view.png" alt="Full owner view page" width="100%"></a>
+
+</td>
+<td width="50%" valign="top">
+
 **Five views of one audit**<br>
 <sub>context, processes and channels, import layers, state machine, branch overlay; geometry self-check top right</sub>
 
 <img src="docs/assets/audit-tabs.gif" alt="Cycling through the five tabs of the audit page, each with the in-page geometry self-check badge top right" width="100%">
 
-<sub>This page is pinned to router revision 1 (spec A14 uses it as the baseline), so a few arrows end on a run too short for their head and merge into the line; the same page rebuilt at revision 2 logs 105 layout warnings instead of 201 (measured by A14), and revision 4 is the default. The page also predates the in-page zoom bar, so the animation shows none.</sub>
-
-</td>
-<td width="50%" valign="top">
-
-**Flowchart notation**<br>
-<sub>terminals, decision diamonds, return edges, side notes; edges leave a diamond from its vertices</sub>
-
-<img src="docs/assets/flowchart.png" alt="Flowchart of the diagram delivery procedure with red dashed return edges on failure" width="100%">
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-**Line hops**<br>
-<sub>lines that merely pass each other hop with a small semicircle; only real joins get a dot — by default no "+" that looks like a join (old pages can pin the plain style; a bare "+" raises a warning)</sub>
-
-<img src="docs/assets/line-hop.png" alt="A solid line hops over a red dashed line with a small semicircle" width="100%">
-
-</td>
-<td valign="top">
-
-**Redrawn owner view**<br>
-<sub>no annotations bolted onto the engineering diagram: a redraw with a few readable nodes, numbered back to the original's findings</sub>
-
-<a href="docs/assets/owner-view.png"><img src="docs/assets/owner-view.png" alt="Full owner view page" width="100%"></a>
+<sub>A historical page kept as a baseline, so a few arrows are squeezed into their lines; routing has improved since (control A14).</sub>
 
 </td>
 </tr>
@@ -86,11 +80,41 @@ This repository connects both ends:
 
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+
+**Flowchart notation**<br>
+<sub>terminals, decision diamonds, return edges, side notes; edges leave a diamond from its vertices</sub>
+
+<img src="docs/assets/flowchart.png" alt="Flowchart of the diagram delivery procedure with red dashed return edges on failure" width="100%">
+
+</td>
+<td width="50%" valign="top">
+
+**Line hops**<br>
+<sub>lines that merely pass each other hop with a small semicircle; only real joins get a dot — by default no "+" that looks like a join (old pages can pin the plain style; a bare "+" raises a warning)</sub>
+
+<img src="docs/assets/line-hop.png" alt="A solid line hops over a red dashed line with a small semicircle" width="100%">
+
+</td>
+</tr>
+<tr>
+<td colspan="2" valign="top">
+
+**This repository drawn by its own method**<br>
+<sub>Left to verify, right to read: one model, 20 edges each traced to a file and line (the v1.0.0 file structure). Labels are Chinese</sub>
+
+<a href="docs/self-portrait/"><img src="docs/assets/hero.en.png" alt="This repo drawn by its own method. Left, the engineering view: methods, code and examples in three columns, 20 edges each traced to a file and line. Right, the reader view: the same model redrawn as 8 nodes. The arrow between them reads: redraw, don't annotate." width="100%"></a>
+
+</td>
+</tr>
 </table>
 
 <sub>The example is a real audit of a media downloader from the author's environment, so labels inside the figures are in Chinese; what transfers is the method. Source pages: [`reference-impl/view-pages/diagram-authoring/`](reference-impl/view-pages/diagram-authoring/) — open them in any browser.</sub>
 
-## Quick start: hand it to your agent
+## Other ways to install
+
+Not on Claude Code, or you want to read and verify it first:
 
 1. Download the zip from [Releases](https://github.com/WizerdBaChe/diagram-audience-fit/releases/latest), or `git clone` and check out a version tag (pin a tag, not `main`).
 2. Give the whole folder to your agent (Claude Code, Codex, Cursor — anything that reads files and runs commands) with:
@@ -150,29 +174,11 @@ Four principles run through everything: **a diagram without a model is a screens
 
 ## This release
 
-**v1.7.0 (2027-01-01)**: a figure can show who sets each line going and where someone must look. A line can be marked as moved by a person, an AI, a program, the clock, or nobody knows yet; where it takes a person, one more line says why. A place that goes wrong when nobody looks gets a must-look tag that says what goes wrong, at most three per figure; a box someone actually looks at gets an eye, and the rest only store or pass things on. Overused marks and one move drawn as several lines raise a warning (never a build stop). The view-selection table gains three questions (what differs, how things are classified, too many relations), and an important figure now states why this kind of figure was chosen. Defects reported by an outside reader are fixed. If you installed an older version: two method files moved, so replace both skills, both tools and the rule files you copied from here together (leave your own rules alone), as the install table in [AGENTS.md](AGENTS.md) says. Figures without the new marks come out identical to the last version; the text on the marks is Chinese only for now; all 13 machine controls pass.
-
-**v1.6.0 (2026-12-10)**: figures zoom and pan inside the page. Every page the renderer builds gets a zoom bar above each figure: Ctrl or ⌘ plus the wheel, or a touchpad pinch, zooms (a plain wheel still scrolls the page), a drag pans once zoomed, plus fit-to-screen and full screen; pass `viewer: false` to build without it. A separate check (`viewer-check.mjs`, needs Playwright; not run for this release) tests these gestures in a real browser. Audit mode gains a procedure file, "draw the ideal first, then compare" (`audit-ideal-first.md`); each cross-medium principle now carries an id and an enforcing-tool tag, with several new principles; the snapshot envelope records its output path and can mark a view a newer one replaces. The shipped audit example page stays the origin's frozen edition (no zoom bar); the flowchart example is the re-issued page with it; all 13 machine controls pass.
-
-**v1.5.0 (2026-11-18)**: two kinds of line never share one run. When two lines of different look (say a data flow and a warning flow) merge into one run before a shared node, the reader sees one style and reads one kind of flow; this now warns as `fan-mixed` (WARN only, never a build stop). Router revision 5 prices it, but in a blind review two reviewers preferred revision 4 (11 pairs: rev 4 on 6, rev 5 on 3, split on 2), so rev 4 stays the default and rev 5 is opt-in; a page pinned to an older revision now prints a notice when built. Diagram authoring first checks that its two method files are present and stops, naming the missing one, if not; the spec now says how to read `~/.claude/` under a custom config root. The audit and flowchart example pages gain one narrow-screen style line (tables scroll sideways), the drawings are unchanged; all 13 machine controls pass. Full history: [CHANGELOG](CHANGELOG.md).
-
-**v1.4.0 (2026-11-11)**: an edge can be observed, not only inferred from code. New tracer evidence: plant a same-shape synthetic record with a unique marker into an isolated copy, run it, and look for the marker in the stores the edge reaches; found → the gap table's basis is `tracer`, missing → a gap row. Each filter gets a deliberately broken control that must fail. Example pages move to `reference-impl/view-pages/`, matching the origin. Full history: [CHANGELOG](CHANGELOG.md).
-
-**v1.3.0 (2026-11-07)**: a line stays near its relation. A line with both ends in one box that runs outside it (it reads as a link out), or one that wanders away from its target outside every box, now warns as L16; a line drawn more than 3× its ends' Manhattan distance warns as L17 (WARN only; a loop back against the flow is exempt). The router now defaults to revision 4, which prices both and the length of any detour, so it no longer trades one crossing for a long loop (a hopped crossing reads fine). Origin before/after over 50 views: warnings 72 → 67, crossings 57 → 58, total line length −4712 px. Ships `rev-ab.mjs`, the origin's router-revision A/B kit (its self-test runs here; the full A/B run needs the origin environment). Example page bytes unchanged; all 13 machine controls pass. Full history: [CHANGELOG](CHANGELOG.md).
-
-**v1.2.0 (2026-11-07)**: line clearance becomes one shared module: a line through a foreign group box, over a title, hugging a node, crowding another line or turning back on its own endpoints raises a warning (WARN only, never a build stop), and the check also runs standalone on a page. The router now defaults to revision 3, which avoids these while placing lines. Audit pages record which standard view set they were checked against and warn once the set moves on. Audit builds read the audited sources frozen at a commit, never the live working tree. Example page bytes unchanged; new machine control A17, all 13 pass.
-
-**v1.1.0 (2026-11-05)**: reader diagrams gain a default visual vocabulary, rule R14: one accent path numbered with a step list under the figure; at most four edge kinds, told apart by colour and line style; name and role in two text sizes; at least one node width between nodes. Nothing that encodes no meaning is added, and no icons or logos (R7). The "How it works" figure above is the first one drawn under R14, with its build script and two-sided checks. Example page bytes unchanged; all 12 machine controls pass.
-
-**v1.0.2 (2026-11-01)**: correctness fixes in both checkers (numbers glued to Chinese text were missed, plain long numbers were taken for hashes, malformed models crashed the build), each with self-test cases; `docs/EVIDENCE.md` gains an enforcement map (which rules code enforces, which are process only), `AGENTS.md` opens with facts, `llms.txt` gains a read-only route. Example page bytes unchanged.
-
-**v1.0.1 (2026-11-01)**: a self-portrait (this repo drawn by its own method, engineering + reader view) as the hero; rewritten overview, English page, developer guide, llms.txt. The capability itself (skills, library, gate, original examples) is unchanged.
-
-**v1.0.0 (2026-11-01)**: flowchart notation, line hops by default, a flowchart added to the audit's standard view set, presentational-view rule R13 (a crossing never reads as a join); all 12 machine controls pass. Full notes: [`CHANGELOG.md`](CHANGELOG.md).
+**v1.8.0 (2027-01-01)**: one line installs it. Installing only the skills used to leave out the drawing tool; now everything arrives together, and if the tool is still missing the skill stops and tells you instead of improvising a picture. This page is rewritten too. Earlier versions: [CHANGELOG](CHANGELOG.md).
 
 ## Limits (summary)
 
-Run only on Windows 11 + Node 24.22 + Python 3.12. This release ran the in-page geometry check in a browser on the new marks figure only, not on the three example pages, and did not run `viewer-check.mjs` (the origin's own browser record, 19 pages passing on 2026-11-28 in `MAINTENANCE.md`, is origin evidence, not a run here), and appearance was not re-confirmed by a person. The full limits list and the manual acceptance checklist are in [`docs/DEVELOPER.md`](docs/DEVELOPER.md#範圍與限制) (Traditional Chinese) and spec §8; what this release did not claim is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+Run only on Windows 11 + Node 24.22 + Python 3.12; the plugin install was tried on Claude Code 2.1.358 only. The words on the marks (人, 程, 必看, 不看) are Chinese for now. This release ran the in-page geometry check on the hero and the marks figure, not on the three example pages, and did not run `viewer-check.mjs`; the example pages' appearance was not re-confirmed by a person. The full limits list and the manual acceptance checklist are in [`docs/DEVELOPER.md`](docs/DEVELOPER.md#範圍與限制) (Traditional Chinese) and spec §8; what this release did not claim is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 Not every method rule above is enforced by code. Code enforces that a source is filled in, the geometry, and that a reader edition invents no number (a screen over numbers with 3+ significant digits); control A1 checks that bytes reproduce; that a source really supports its edge, that an ambiguous reference draws no edge, that another session reviews the gap table, that a reader edition softened nothing, and paired delivery all rest on the workflow and human review. Which file and line enforces each rule: [EVIDENCE · Enforcement map](docs/EVIDENCE.md#enforcement-map--which-rules-a-program-enforces-which-only-the-workflow-asks-for).
 
