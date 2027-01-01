@@ -1,10 +1,10 @@
-# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2026-12-10; fresh git clone of 369567f (v1.6.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7; git 2.55.0)
+# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2027-01-01; fresh git clone of 8d9e825 (v1.7.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7; git 2.55.0)
 # shipped page sha256 (before the run): the owner view and the flowchart specimen equal the A2 rebuilt hashes below (3b773da1, 068db0d1); the shipped audit page (989f5b0f, the origin's frozen edition without the viewer) does NOT: its rebuild is 6e2bb45c (docs/EVIDENCE.md M1)
 ## run 1: empty home
 A2 built flowchart-notation-demo.build.mjs exit=0
 A2 built mfp-audit-f3-owner-view-v3.build.mjs exit=0
 A2 built mfp-audit-f3.build.mjs exit=0
-   route stats: l1 17/17 x0/0 556.8ms | l2p 16/16 x0/0 187.7ms | l3i 14/14 x0/0 291.1ms | tsm 19/19 x1/2 261.4ms | txd 23/23 x1/1 462.6ms
+   route stats: l1 17/17 x0/0 132.1ms | l2p 16/16 x0/0 36.2ms | l3i 14/14 x0/0 57.5ms | tsm 19/19 x1/2 99.2ms | txd 23/23 x1/1 161.2ms
    068db0d19dbe28b80da450725260823d4bb27f02d3a29c3e1cac19c5aeec31a1  flowchart-notation-demo.html
    3b773da18f914c06b6541c80b6f10ac142a83a7fa6d305c0fa3741d189b47e78  mfp-audit-f3-owner-view-v3.html
    6e2bb45c44e1f25523cc0181f02ae03d95aa08185ea3824c3906f38899ba91f2  mfp-audit-f3.html
@@ -14,17 +14,16 @@ A3 valid exit=0 | dangling-to exit=1: if (!byId[e[end]]) throw new Error(`route(
 A4 actor=human exit=0 | actor=robot exit=1: if (schemaProblems.length) throw new Error('SCHEMA FAILED:\n- ' + schemaProblems.join('\n- ')); -> ok
 A5 shipped exit=0 (see A3) | edge type -> undefined marker exit=1: throw new Error(`DEFS FAILED: edge type "${type}" references undefined marker #${st.marker}`); -> ok
 A7 shipped exit=0 (contrast: 0 fail, 1 warn (text AA 4.5:1 = FAIL; edge graphics 3:1 = WARN)) | title colour = fill colour exit=2 -> ok
-A10 selftest exit=0 ok-lines=52 other-lines=0: calibration: PASS — every check separated its known-true from its known-false input -> ok
+A10 selftest exit=0 ok-lines=67 other-lines=0: calibration: PASS — every check separated its known-true from its known-false input -> ok
 A11 shipped owner view exit=1 (1 = WARN only) | path-injected exit=2 -> ok
 A13 selftest exit=0 (calibration: PASS) | shipped page exit=0 WARN=0, build WARN=0 | one-column page exit=1 WARN=5 single-line=5 | pill->包含 contain-edge=1 -> ok
 A14 rev1 exit=0 layout WARN=201 sha=6e2bb45c44e1 | rev2 exit=0 layout WARN=105 sha=82d28840063d -> ok
 A15 envelope exit=0: SELFTEST PASS (envelope.mjs) | anchors exit=0: SELFTEST PASS (anchors.mjs) -> ok
-A16 flow-selftest exit=0 ok-cases=58 | hops (shipped) exit=0 bare-crossing=0 sha=6e2bb45c44e1 | plain pin exit=0 bare-crossing=2 sha=d60e39f64b77 -> ok
-A17 selftest exit=0: clearance selftest: 51/51 | clear page exit=0 warnings=0 | pre-clearance page exit=1 warnings=141 -> ok
+A16 flow-selftest exit=0 ok-cases=118 | hops (shipped) exit=0 bare-crossing=0 sha=6e2bb45c44e1 | plain pin exit=0 bare-crossing=2 sha=d60e39f64b77 -> ok
+A17 selftest exit=0: clearance selftest: 53/53 | clear page exit=0 warnings=0 | pre-clearance page exit=1 warnings=141 -> ok
 # run 1 exit 0, 13 of 13 controls ok
 ## run 2: empty home, optional dependencies blocked (the controls import no third-party package and start no optional executable; the blocked names are the ones the maintainer tools use: Python package playwright and numpy, executable ffmpeg)
 # probe (the maintainer's block_imports.py --probe --block playwright,numpy --hide-exe ffmpeg):
-#   block_imports: python modules blocked ['playwright', 'numpy']; executables hidden ['ffmpeg']
 #   probe playwright: BLOCKED (want BLOCKED) -> ok
 #   probe numpy: BLOCKED (want BLOCKED) -> ok
 #   probe json: IMPORTED (want IMPORTED) -> ok
@@ -32,7 +31,7 @@ A17 selftest exit=0: clearance selftest: 51/51 | clear page exit=0 warnings=0 | 
 A2 built flowchart-notation-demo.build.mjs exit=0
 A2 built mfp-audit-f3-owner-view-v3.build.mjs exit=0
 A2 built mfp-audit-f3.build.mjs exit=0
-   route stats: l1 17/17 x0/0 644.6ms | l2p 16/16 x0/0 114.7ms | l3i 14/14 x0/0 123.1ms | tsm 19/19 x1/2 334.8ms | txd 23/23 x1/1 897.6ms
+   route stats: l1 17/17 x0/0 133.8ms | l2p 16/16 x0/0 34.2ms | l3i 14/14 x0/0 59.3ms | tsm 19/19 x1/2 94.2ms | txd 23/23 x1/1 161.4ms
    068db0d19dbe28b80da450725260823d4bb27f02d3a29c3e1cac19c5aeec31a1  flowchart-notation-demo.html
    3b773da18f914c06b6541c80b6f10ac142a83a7fa6d305c0fa3741d189b47e78  mfp-audit-f3-owner-view-v3.html
    6e2bb45c44e1f25523cc0181f02ae03d95aa08185ea3824c3906f38899ba91f2  mfp-audit-f3.html
