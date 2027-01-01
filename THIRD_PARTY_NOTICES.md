@@ -70,10 +70,11 @@ Ryan), `references/verify.md`, read 2026-10-20: the "4x pass" in `rules/figure-s
 adapted from it (its density clause was deliberately not borrowed). The MIT permission notice above
 applies under its copyright line.
 
-## A system map in a public social post (one idea, no image, text or code)
+## A system map in a public social post (ideas only, no image, text or code)
 
-The mark for who sets a line going (`push`, v1.7.0) follows a system map in a public post seen in December 2026,
-whose lines each named their pusher. Only that idea was taken; the map's picture, wording and shapes are not included.
+Three ideas of v1.7.0 follow a system map in a public post seen in December 2026: each line names who sets it going
+(`push`), a line's label says how it goes apart from what it carries (`carries`), and a column's head says what the
+column answers (`notation-precision.md` §1). The map's picture, wording and shapes are not included.
 
 ## graphify (two ideas, no text or code)
 

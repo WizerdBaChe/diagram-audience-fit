@@ -22,7 +22,8 @@ pages and their rebuild hashes are those of v1.6.0.
   lines", and a four-line reason (why this view, why not the other) for a figure that matters.
 - **Moved files (upgrade note):** `representation-models.md` and `view-integrity-checks.md` are now under
   `skills/diagram-authoring/references/` (before: `skills/product-design-thinking/references/`). Replace the whole
-  `diagram-authoring` folder together with `audience-fit`, both tools and `rules/` (`AGENTS.md`, install table); the
+  `diagram-authoring` folder together with `audience-fit`, both tools and the rule files copied from this pack
+  (`AGENTS.md`, install table); the
   skill stops when either file is missing there.
 - **Defects reported by an outside review (2026-12-24), fixed at the origin:** archdiag: evidence anchors read every
   range of a citation and name one they cannot read; two pages that would share one envelope id are refused; container

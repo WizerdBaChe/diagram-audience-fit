@@ -183,8 +183,8 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
 ## Not claimed
 
 - Appearance: no example page in this repo was visually re-checked for this release (the README marks figure was read by
-  the model; the owner accepted the look of the marks on an overlay trial of two other drawings, 2027-01-01, not yet on
-  a drawing made by the library itself); the origin's
+  the model; the owner accepted the look of the marks on other drawings, 2027-01-01: who sets a line going as drawn by the
+  library, must look, why and seen on an overlay trial, not yet as the library draws them); the origin's
   human gates applied to the originals only. The README workflow figure (zh-TW) was seen and accepted
   by the owner on 2026-11-05; its English edition was read by the model only.
 - Other platforms or runtimes: only Windows 11, Node 24.22.1, Python 3.12.7 were run.

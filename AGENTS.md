@@ -16,9 +16,10 @@
   `node topology.mjs`, `m1-selftest.mjs` runs `node` and `git` on throwaway folders);
   `tools/archdiag/shots.py` (run by hand only) drives an installed Chrome through Python Playwright and writes
   pictures; `tools/archdiag/rev-ab.mjs` with `rev-copy.mjs` (an origin maintenance tool; only its `--selftest` runs
-  here) spawns `node` builds and `git`, may launch a headless browser for overlays, writes and removes
-  `_revab-*` copies beside each build and puts back, from the bytes it held in memory, any file there it
-  overwrote (no `git checkout` since v1.7.0);
+  here) spawns `node` builds and `m1.mjs --list` (which runs `python`), may launch a headless browser for overlays, writes and removes
+  `_revab-*` copies beside each build; a file there named after the build that the copy overwrote is put back
+  from the bytes held in memory (git is not involved since v1.7.0), any other changed file is left as it is and
+  named, and the earlier bytes of both are kept under `--out/overwritten-*/`;
   `reference-impl/tools/archdiag/viewer-check.mjs` (not run by the acceptance script) drives a headless browser through a
   Playwright install named by `ARCHDIAG_PLAYWRIGHT` (default: the unshipped sibling `tools/ui-shot`)
   and exits 2 without it;
@@ -66,7 +67,7 @@ The tree under `reference-impl/` maps 1:1 onto a `~/.claude` home:
 
 | repo path | install to | needed for |
 |---|---|---|
-| `reference-impl/skills/diagram-authoring/` | `~/.claude/skills/diagram-authoring/` | the diagram skill, with its view selection and integrity checks (`references/representation-models.md`, `references/view-integrity-checks.md`; before v1.7.0 these two sat under `skills/product-design-thinking/references/`). Upgrade from v1.6.0 or older: replace this folder, `skills/audience-fit/`, `tools/archdiag/`, `tools/audience-fit-gate/` and the copied `rules/` together (the older `tools/archdiag/envelope.mjs` still looks for the view table at the old path), keep anything your user changed in them, and only then ask your user before removing the two old copies. The skill stops when either file is missing in the new place |
+| `reference-impl/skills/diagram-authoring/` | `~/.claude/skills/diagram-authoring/` | the diagram skill, with its view selection and integrity checks (`references/representation-models.md`, `references/view-integrity-checks.md`; before v1.7.0 these two sat under `skills/product-design-thinking/references/`). Upgrade from v1.6.0 or older: replace this folder, `skills/audience-fit/`, `tools/archdiag/`, `tools/audience-fit-gate/` and the files you once copied from this pack's `rules/` (not your user's own rules folder) together (the older `tools/archdiag/envelope.mjs` still looks for the view table at the old path), keep anything your user changed in them, and only then ask your user before removing the two old copies. The skill stops when either file is missing in the new place |
 | `reference-impl/skills/audience-fit/` | `~/.claude/skills/audience-fit/` | the audience-fit skill |
 | `reference-impl/skills/ux-walkthrough/references/decision-point-contract.md` | same path under `~/.claude` | audience-fit mode B |
 | `reference-impl/skills/diagram-authoring/references/audit-ideal-first.md` | inside the installed `diagram-authoring/references/` | audit mode's "ideal first, then compare" procedure (SKILL.md links to it; install it with the skill) |
