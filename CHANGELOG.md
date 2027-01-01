@@ -2,6 +2,19 @@
 
 Versions are git tags; each GitHub release attaches a zip built from that tag.
 
+## v1.8.1 — 2027-01-02
+
+Design principles only (`references/design-axes/part-principles.md`, in Chinese): the library, the gate, both skills
+and the example pages are those of v1.8.0. 13 of 13 controls ok, with the same values.
+
+- **The whole and its parts are decided apart (PP-095):** line, palette and shading steps belong to the whole work;
+  shape, pose and props belong to each thing; light is split into four places.
+- **Drawing a person (PP-093):** why this figure, who it is, what its pose comes from, answered before drawing.
+- **A redesign keeps its art style (PP-094)**; changing the style is raised on its own.
+- The flat-look rule (PP-027) no longer covers games, 3D and generated pictures, which live on light.
+
+Some of these cite the origin's own records, which are not shipped.
+
 ## v1.8.0 — 2027-01-01
 
 One line installs the pack, and the README opens with what you get. The library, the gate and the example pages

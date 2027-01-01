@@ -174,6 +174,8 @@ Four principles run through everything: **a diagram without a model is a screens
 
 ## This release
 
+**v1.8.1 (2027-01-02)**: three more design principles, such as deciding the overall style apart from the single parts, and settling who a person is and where the pose comes from before drawing them. The drawing tools are unchanged.
+
 **v1.8.0 (2027-01-01)**: one line installs it. Installing only the skills used to leave out the drawing tool; now everything arrives together, and if the tool is still missing, the skill tells the AI to stop and say so instead of improvising a picture. This page is rewritten too. Earlier versions: [CHANGELOG](CHANGELOG.md).
 
 ## Limits (summary)

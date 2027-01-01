@@ -1,12 +1,12 @@
 ---
 layer: share-repo evidence
 audience: agent (builder) and human
-version: 1.8.0
+version: 1.8.1
 ---
 
 # Evidence — what is measured, what each rule came from, which rules code enforces, what is not claimed
 
-Dates are the origin environment's local dates. "Measured for this release" = run on 2027-01-01
+Dates are the origin environment's local dates. "Measured for this release" = run on 2027-01-02
 against the files exactly as shipped (transcript: `verify/controls_run.txt`). "Origin record" = stated
 in a shipped file, cited by path; not re-run here. Evidence rung of every control here: 0 (example
 inputs, each two-sided with both asserted values printed; `rules/verification-ladder.md`).

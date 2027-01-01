@@ -1,7 +1,7 @@
 ---
 layer: share-repo spec
 audience: agent (builder)
-version: 1.8.0
+version: 1.8.1
 snapshot: 2027-01-01
 ---
 
@@ -70,6 +70,7 @@ hashes are as in 1.6.0.
 (`.claude-plugin/marketplace.json`; the plugin is the whole `reference-impl/`, so the skills arrive with the
 library and the gate), and both skills open with "Where this pack's files are": paths start at the folder that
 holds `skills/`, and a skill without its library stops (§9 edit 10). The library and the gate are unchanged.
+**Since 1.8.0 (release 1.8.1):** `part-principles.md` gains PP-093 to PP-095 and a narrower PP-027; nothing else changed.
 
 ## 0. What it is, in one paragraph
 

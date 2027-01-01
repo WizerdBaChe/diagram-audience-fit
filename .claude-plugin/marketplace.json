@@ -6,7 +6,7 @@
     {
       "name": "diagram-audience-fit",
       "source": "./reference-impl",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "description": "Two skills with their drawing library: diagram-authoring draws a system or process with a source for every line, audience-fit redraws it for people who did not build it.",
       "homepage": "https://github.com/WizerdBaChe/diagram-audience-fit",
       "repository": "https://github.com/WizerdBaChe/diagram-audience-fit",

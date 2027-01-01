@@ -62,6 +62,7 @@ references/writing-norms/paragraph-plan.md	<- skills/audience-fit/SKILL.md, skil
 rules/html-page-style.md	<- rules/deliverable-doc-refs.md
 rules/illustrative-figures.md	<- references/design-axes/part-principles.md
 rules/office-deck-deliverables.md	<- references/design-axes/part-principles.md, rules/deliverable-doc-refs.md, rules/layout-convergence.md, skills/diagram-authoring/SKILL.md, skills/diagram-authoring/references/carrier-playbook.md
+rules/scene-asset-layers.md	<- references/design-axes/part-principles.md
 rules/source-of-truth.md	<- skills/diagram-authoring/references/audit-ideal-first.md
 rules/verification-record.md	<- rules/verification-ladder.md
 rules/web-interaction-performance.md	<- tools/archdiag/MAINTENANCE.md
@@ -108,4 +109,4 @@ view-pages/diagram-authoring/memory-compaction-audit-f1.html	<- tools/archdiag/M
 view-pages/diagram-authoring/monitoring-audit-f1.build.mjs	<- skills/diagram-authoring/references/carrier-playbook.md
 view-pages/diagram-authoring/mvlab-sync-audit-f1.html	<- tools/archdiag/MAINTENANCE.md
 view-pages/diagram-authoring/prism-audit-f2.build.mjs	<- tools/archdiag/README.md, tools/archdiag/emit.mjs
-total: 110
+total: 111
