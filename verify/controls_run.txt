@@ -1,10 +1,10 @@
-# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2027-01-01; fresh git clone of 8d9e825 (v1.7.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7; git 2.55.0)
+# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2027-01-01; fresh git clone of 8ce0ac3 (v1.8.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7; git 2.55.0)
 # shipped page sha256 (before the run): the owner view and the flowchart specimen equal the A2 rebuilt hashes below (3b773da1, 068db0d1); the shipped audit page (989f5b0f, the origin's frozen edition without the viewer) does NOT: its rebuild is 6e2bb45c (docs/EVIDENCE.md M1)
 ## run 1: empty home
 A2 built flowchart-notation-demo.build.mjs exit=0
 A2 built mfp-audit-f3-owner-view-v3.build.mjs exit=0
 A2 built mfp-audit-f3.build.mjs exit=0
-   route stats: l1 17/17 x0/0 132.1ms | l2p 16/16 x0/0 36.2ms | l3i 14/14 x0/0 57.5ms | tsm 19/19 x1/2 99.2ms | txd 23/23 x1/1 161.2ms
+   route stats: l1 17/17 x0/0 242.3ms | l2p 16/16 x0/0 60.6ms | l3i 14/14 x0/0 88.9ms | tsm 19/19 x1/2 157.6ms | txd 23/23 x1/1 249.3ms
    068db0d19dbe28b80da450725260823d4bb27f02d3a29c3e1cac19c5aeec31a1  flowchart-notation-demo.html
    3b773da18f914c06b6541c80b6f10ac142a83a7fa6d305c0fa3741d189b47e78  mfp-audit-f3-owner-view-v3.html
    6e2bb45c44e1f25523cc0181f02ae03d95aa08185ea3824c3906f38899ba91f2  mfp-audit-f3.html
@@ -31,7 +31,7 @@ A17 selftest exit=0: clearance selftest: 53/53 | clear page exit=0 warnings=0 | 
 A2 built flowchart-notation-demo.build.mjs exit=0
 A2 built mfp-audit-f3-owner-view-v3.build.mjs exit=0
 A2 built mfp-audit-f3.build.mjs exit=0
-   route stats: l1 17/17 x0/0 133.8ms | l2p 16/16 x0/0 34.2ms | l3i 14/14 x0/0 59.3ms | tsm 19/19 x1/2 94.2ms | txd 23/23 x1/1 161.4ms
+   route stats: l1 17/17 x0/0 249.3ms | l2p 16/16 x0/0 49.2ms | l3i 14/14 x0/0 86.9ms | tsm 19/19 x1/2 154.4ms | txd 23/23 x1/1 264.3ms
    068db0d19dbe28b80da450725260823d4bb27f02d3a29c3e1cac19c5aeec31a1  flowchart-notation-demo.html
    3b773da18f914c06b6541c80b6f10ac142a83a7fa6d305c0fa3741d189b47e78  mfp-audit-f3-owner-view-v3.html
    6e2bb45c44e1f25523cc0181f02ae03d95aa08185ea3824c3906f38899ba91f2  mfp-audit-f3.html
