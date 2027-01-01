@@ -373,4 +373,5 @@ third party or a private location, and to keep everything that carries informati
 10. **Where the files are (added, not removed).** `skills/diagram-authoring/SKILL.md` and
    `skills/audience-fit/SKILL.md` each gain one section, "Where this pack's files are" (1.8.0): the origin
    keeps its files in `~/.claude`, a plugin install does not. It names the pack root, stops when
-   `tools/archdiag/index.mjs` is missing and keeps the user's work out of the plugin folder.
+   `tools/archdiag/index.mjs` is missing and keeps the user's work out of the plugin folder. The licence and
+   notice files of the repository root are copied beside them, because the plugin root is `reference-impl/`.

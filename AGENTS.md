@@ -64,18 +64,20 @@ python -X utf8 verify/run_controls.py reference-impl <a-new-empty-dir>
 
 ## Installing as a Claude Code plugin (shortest way)
 
-Claude Code 2.1.275 or later, typed by your user in the session:
+Claude Code 2.1.275 or later (VS Code extension 2.1.353), typed by your user in the session:
 
 ```
 /plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit
 ```
 
+- This is the "use it as it is" route; "adapt, do not paste wholesale" below is for building your own version.
 - It copies `reference-impl/` into the plugin cache: both skills, `tools/archdiag`, the gate, rules and
   examples together. No hooks, no MCP servers, no background process. Skills appear as
   `diagram-audience-fit:diagram-authoring` and `diagram-audience-fit:audience-fit`.
 - It follows the repository's default branch, which moves only at a release; to pin a tag, use the hand
   install below.
-- Installers that copy only a skill folder leave the library behind; the skills then stop and say so.
+- Installers that copy only a skill folder leave the library behind; the skills then tell the agent to stop and say so
+  (an instruction, not a program check).
 - Do not keep both this plugin and a hand install of the same skills: two copies answer the same request.
 
 ## Installing by hand into a Claude Code style environment

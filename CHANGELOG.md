@@ -10,10 +10,11 @@ with the same values.
 
 - **Claude Code plugin:** the repository is its own marketplace (`.claude-plugin/marketplace.json`). The plugin is the
   whole `reference-impl/`, so the two skills arrive with the drawing library and the gate:
-  `/plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit` (Claude Code 2.1.275 or later).
+  `/plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit` (Claude Code 2.1.275 or later,
+  VS Code extension 2.1.353). The licence and notice files now also sit in `reference-impl/`, so an install carries them.
   If you already have the skills in `~/.claude/skills/`, remove that copy or stay with it; do not keep both.
 - **Both skills:** a new first section, "Where this pack's files are". Paths start at the folder that holds `skills/`; a
-  skill that finds no library stops and gives the install line; the figure its maker checks is built with the library.
+  skill that finds no library tells the agent to stop and give the install line; the figure its maker checks is built with the library.
 - **README (both languages):** new title, hero (`three_readers.py`), install section, a table by reader, and only the
   newest release; older notes are in this file. The self-portrait moved from the hero to the examples.
 

@@ -3,8 +3,8 @@ Playwright with Chromium and node.
 
     python -X utf8 docs/assets/three_readers.py [--selftest]      -> three-readers.zh-TW.png, three-readers.en.png
 
-Panel 2 is drawn by the shipped library and panel 3 prints the rows of the same model
-(three-readers.build.mjs); panel 1 is an illustration of the
+Panel 2 is drawn by the shipped library and panel 3 prints part of the same model as
+a tree laid out for this page (three-readers.build.mjs writes the rows); panel 1 is an illustration of the
 redraw for a colleague, worded and laid out here by hand (a real run gives a simplified flowchart). --selftest adds one
 known-bad page per language (a step too long for its box) that the fit check must catch.
 """
@@ -23,12 +23,12 @@ TEXT = {
     "zh-TW": {"lang": "zh-Hant", "h1": "同事看得懂，AI 也能讀", "sub": "同一個流程，三種讀者",
               "c1": ("① 給同事", "只留他要做的事"),
               "steps": [("公告寫好了", "每週一，AI 先寫"), ("你看一眼日期", "只有這步要你"), ("大家看到公告", "你按下才公開")],
-              "c2": ("② 給自己查", "整個流程，標出一定要看的地方"), "c3": ("③ 給 AI", "左圖就從這份畫，每條線有出處"),
+              "c2": ("② 給自己查", "整個流程，標出一定要看的地方"), "c3": ("③ 給 AI", "左圖背後的資料（節錄）"),
               "root": "每週活動公告", "who": "誰做", "src": "出處", "must": "必看", "if": "不看：", "foot": "示範用的虛構例子"},
     "en": {"lang": "en", "h1": "Your colleague gets it. Your AI can read it.", "sub": "",
            "c1": ("① For a colleague", "only what they have to do"),
            "steps": [("Notice is ready", "AI drafts it on Mondays"), ("Check the date", "the only step you do"), ("It goes public", "once you press publish")],
-           "c2": ("② For you to check", "the whole process, with the place you must look"), "c3": ("③ For the AI", "the left figure is drawn from this"),
+           "c2": ("② For you to check", "the whole process, with the place you must look"), "c3": ("③ For the AI", "the data behind it (excerpt)"),
            "root": "Weekly notice", "who": "by", "src": "source", "must": "look", "if": "or: ", "foot": "Made-up example. Marks in the figure: 人 a person, 程 a program, 必看 must look, 不看： if nobody does."},
 }
 CSS = """
@@ -113,7 +113,7 @@ def three_readers(browser, tmp: Path, selftest: bool = False) -> int:
             pg.goto(f.as_uri())
             pg.wait_for_timeout(400)
             fails = pg.evaluate(FIT)
-            if clean:
+            if clean and not fails and "PASS" in status:
                 pg.locator("#shot").screenshot(path=str(OUT / f"three-readers.{lang}.png"))
             pg.close()
             ok = ("PASS" in status and not fails) if clean else bool(fails)

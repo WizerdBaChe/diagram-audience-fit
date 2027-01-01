@@ -15,7 +15,7 @@ Hand a process or a system to your AI and get a diagram for your colleague, one 
 
 <img src="docs/assets/three-readers.en.png" alt="One process drawn for three readers. First, for a colleague: notice is ready, check the date, it goes public, with the middle step in blue. Second, for you to check: calendar, draft, notice and log joined by three lines; the line where a person publishes carries a must-look tag saying the wrong date is out if nobody looks. Third, for the AI: the same data as a tree, each line with who does it and its source." width="960">
 
-<sub>A made-up example. ② is drawn by a program from the data in ③; ① is laid out for this page, what you actually get is a simplified flowchart. Script: <a href="docs/assets/three_readers.py"><code>docs/assets/three_readers.py</code></a>. The marks in ② are Chinese for now: 人 a person, 程 a program, 必看 must look, 不看 if nobody does.</sub>
+<sub>A made-up example. ② is drawn by a program from written data, and ③ is an excerpt of that data; ① is laid out for this page, what you actually get is a simplified flowchart. Script: <a href="docs/assets/three_readers.py"><code>docs/assets/three_readers.py</code></a>. The marks in ② are Chinese for now: 人 a person, 程 a program, 必看 must look, 不看 if nobody does.</sub>
 
 [Install](#install) · [Examples](#at-a-glance) · [How it works](#how-it-works) · [Limits](#limits-summary) · [Developer guide (zh-TW)](docs/DEVELOPER.md) · [Agent entry](AGENTS.md)
 
@@ -23,7 +23,7 @@ Hand a process or a system to your AI and get a diagram for your colleague, one 
 
 ## Install
 
-Paste this into Claude Code (2.1.275 or later):
+Paste this into Claude Code (terminal 2.1.275 or later, VS Code 2.1.353 or later):
 
 ```text
 /plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit
@@ -33,7 +33,7 @@ Once it's installed, just tell it:
 
 > Draw how this project works so I can check it, then redraw it for a colleague who has never touched the code.
 
-Drawing needs [Node](https://nodejs.org/) 24, and the check on the colleague's version needs Python 3.12; there is no `npm install`. For another agent, or to verify before installing, see [Other ways to install](#other-ways-to-install).
+Drawing needs [Node](https://nodejs.org/) 24, and the check on the colleague's version needs Python 3.12; there is no `npm install`. This installs the latest release. For another agent, a pinned version, or to verify before installing, see [Other ways to install](#other-ways-to-install).
 
 ## What it solves
 
@@ -43,7 +43,7 @@ Ask an AI for a diagram and it may look great while its lines are guesses. Even 
 |---|---|---|
 | **A colleague who didn't build it** | A redrawn picture with only what they need to do or know | The method requires numbers, limits and problems to stay as serious as they are, and it ships with the original |
 | **You** | The full picture, with the places you must check tagged 必看 (must look) and what goes wrong if you skip them | Every line has to name its source, one without a source is marked `[assumed]`, and what the sources can't answer goes into a gap report |
-| **Your AI** | The written data behind the picture: rows of from, to, who and source | A program draws your full picture from this same data |
+| **Your AI** | The written data behind the picture: what is in it, what connects to what, who does it, and the source | A program draws your full picture from this same data |
 
 Some of this is enforced by code and some rests on people looking; [Limits](#limits-summary) says which. Below are real examples, starting with one redrawn for people who weren't involved.
 
@@ -174,13 +174,13 @@ Four principles run through everything: **a diagram without a model is a screens
 
 ## This release
 
-**v1.8.0 (2027-01-01)**: one line installs it. Installing only the skills used to leave out the drawing tool; now everything arrives together, and if the tool is still missing the skill stops and tells you instead of improvising a picture. This page is rewritten too. Earlier versions: [CHANGELOG](CHANGELOG.md).
+**v1.8.0 (2027-01-01)**: one line installs it. Installing only the skills used to leave out the drawing tool; now everything arrives together, and if the tool is still missing, the skill tells the AI to stop and say so instead of improvising a picture. This page is rewritten too. Earlier versions: [CHANGELOG](CHANGELOG.md).
 
 ## Limits (summary)
 
 Run only on Windows 11 + Node 24.22 + Python 3.12; the plugin install was tried on Claude Code 2.1.358 only. The words on the marks (人, 程, 必看, 不看) are Chinese for now. This release ran the in-page geometry check on the hero and the marks figure, not on the three example pages, and did not run `viewer-check.mjs`; the example pages' appearance was not re-confirmed by a person. The full limits list and the manual acceptance checklist are in [`docs/DEVELOPER.md`](docs/DEVELOPER.md#範圍與限制) (Traditional Chinese) and spec §8; what this release did not claim is in [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
-Not every method rule above is enforced by code. Code enforces that a source is filled in, the geometry, and that a reader edition invents no number (a screen over numbers with 3+ significant digits); control A1 checks that bytes reproduce; that a source really supports its edge, that an ambiguous reference draws no edge, that another session reviews the gap table, that a reader edition softened nothing, and paired delivery all rest on the workflow and human review. Which file and line enforces each rule: [EVIDENCE · Enforcement map](docs/EVIDENCE.md#enforcement-map--which-rules-a-program-enforces-which-only-the-workflow-asks-for).
+Not every method rule above is enforced by code. Code enforces that a source is filled in, the geometry, and that a reader edition invents no number (a screen over numbers with 3+ significant digits); control A1 checks that bytes reproduce; that a source really supports its edge, that an ambiguous reference draws no edge, that a skill without its tool stops, that another session reviews the gap table, that a reader edition softened nothing, and paired delivery all rest on the workflow and human review. Which file and line enforces each rule: [EVIDENCE · Enforcement map](docs/EVIDENCE.md#enforcement-map--which-rules-a-program-enforces-which-only-the-workflow-asks-for).
 
 ## Author
 

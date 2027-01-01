@@ -24,20 +24,21 @@ is sound, `references/view-integrity-checks.md`.
 
 ## Where this pack's files are
 
-Paths below that start with `tools/`, `rules/`, `skills/`, `view-pages/` or `~/.claude/` start at the
-PACK ROOT: the folder that holds `skills/`, two levels above the folder of this file (after a plugin
+Paths below that start with `tools/`, `rules/`, `skills/`, `references/design-axes/` or `~/.claude/` start at
+the PACK ROOT: the folder that holds `skills/`, two levels above the folder of this file (after a plugin
 install everything sits there together; after a hand install it is `~/.claude`).
 
-- Before the first build or gate run, check that `<pack root>/tools/archdiag/index.mjs` exists. If it
-  does not, this skill was installed without its library: STOP, say so, and give the user this line:
-  `/plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit`. Do not draw
-  by hand instead.
-- The figure its maker checks, when it is saved as a file, is built with that library (`build()` in
+- First thing, before any drawing by any means: check that `<pack root>/tools/archdiag/index.mjs` exists.
+  If it does not, this skill was installed without its library: STOP, draw nothing, and give the user this
+  line: `/plugin install diagram-audience-fit --marketplace WizerdBaChe/diagram-audience-fit`.
+- The figure its maker checks, when it is saved as a page, is built with that library (`build()` in
   `index.mjs`, usage in `tools/archdiag/README.md`), not with SVG written by hand: the library gives every
   line its source field, the marks for who does it and 必看 (must look), and the in-page self-check. What
-  it cannot draw may be drawn by hand; say so in the delivery.
-- Build scripts and pictures go in the user's own project, never in the pack root (an update replaces
-  that folder). Import the library by absolute `file:///` address.
+  it cannot draw (a slide, an in-chat sketch, a Mermaid fence in a document) is made the way the mode says.
+- Build scripts and pictures go in the user's own project, never in the pack root: an update replaces that
+  folder, and its path carries the version. So a build script names the library once, in a `LIB` constant at
+  its top (an absolute `file:///` address), with a comment saying to repoint it after an update; a script the
+  user will commit gets a copy of `tools/archdiag/` beside it instead, with the pack's licence files.
 - A cited path that is not in the pack root is a record of the origin environment; go on without it.
 
 ## Before drawing — read both rule files

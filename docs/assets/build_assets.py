@@ -254,14 +254,16 @@ if __name__ == "__main__":
             code = marks(b, Path(d))
             b.close()
         sys.exit(2 if code else 0)
+    bad = 0
     with tempfile.TemporaryDirectory() as d:
         build(Path(d))
         with sync_playwright() as p:
             b = p.chromium.launch()
-            pipeline(b, Path(d))
-            marks(b, Path(d))
-            three_readers(b, Path(d))
+            bad += pipeline(b, Path(d))
+            bad += marks(b, Path(d))
+            bad += three_readers(b, Path(d))
             b.close()
     for f in sorted(OUT.glob("*.*")):
         if f.suffix in {".png", ".gif"}:
             print(f"{f.name}\t{f.stat().st_size // 1024} KB")
+    sys.exit(2 if bad else 0)
