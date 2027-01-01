@@ -63,12 +63,11 @@ The tree under `reference-impl/` maps 1:1 onto a `~/.claude` home:
 
 | repo path | install to | needed for |
 |---|---|---|
-| `reference-impl/skills/diagram-authoring/` | `~/.claude/skills/diagram-authoring/` | the diagram skill |
+| `reference-impl/skills/diagram-authoring/` | `~/.claude/skills/diagram-authoring/` | the diagram skill, with its view selection and integrity checks (`references/representation-models.md`, `references/view-integrity-checks.md`; before v1.7.0 these two sat under `skills/product-design-thinking/references/`). Replace the whole folder when upgrading, then ask your user before removing the two old copies: the skill reads only the new place and stops when either file is missing there |
 | `reference-impl/skills/audience-fit/` | `~/.claude/skills/audience-fit/` | the audience-fit skill |
-| `reference-impl/skills/product-design-thinking/references/` | `~/.claude/skills/product-design-thinking/references/` | view selection + integrity checks the diagram skill cites (only these two files; the rest of that skill is not shipped). Upgrade them together with `diagram-authoring`: the skill's Step 0 stops when either is missing, and an older pair cites checks the newer skill no longer names |
 | `reference-impl/skills/ux-walkthrough/references/decision-point-contract.md` | same path under `~/.claude` | audience-fit mode B |
 | `reference-impl/skills/diagram-authoring/references/audit-ideal-first.md` | inside the installed `diagram-authoring/references/` | audit mode's "ideal first, then compare" procedure (SKILL.md links to it; install it with the skill) |
-| `reference-impl/tools/archdiag/` | `~/.claude/tools/archdiag/` | the renderer library (Node ≥ 24 tested, no npm install); pages get an in-figure zoom viewer by default (`viewer: false` opts out); `viewer-check.mjs` there needs Playwright and is optional; `archview.supersedes` marks replaced views |
+| `reference-impl/tools/archdiag/` | `~/.claude/tools/archdiag/` | the renderer library (Node ≥ 24 tested, no npm install); pages get an in-figure zoom viewer by default (`viewer: false` opts out); `viewer-check.mjs` there needs Playwright and is optional; `archview.supersedes` marks replaced views; `push`, `why`, `must`, `seen` mark who sets a line going and where to look (spec §3; their drawn text is Chinese) |
 | `reference-impl/tools/audience-fit-gate/` | `~/.claude/tools/audience-fit-gate/` | the reader-edition gate (Python ≥ 3.12 tested, stdlib only) |
 | `reference-impl/rules/*.md`, `reference-impl/references/` | optional | cross-cutting rules the skills cite |
 | `reference-impl/view-pages/` | optional | worked examples (example pages and their build scripts); regenerable |
@@ -95,7 +94,7 @@ scripts import `../../tools/archdiag/*.mjs` relative to `view-pages/diagram-auth
 ## What not to adopt
 
 Mentions of hooks, a browser-pane protocol, a process ledger, `ops/*` files and "user ruling" are the
-origin environment's mechanisms and decision records. Read them as the reason a rule exists. The 106
+origin environment's mechanisms and decision records. Read them as the reason a rule exists. The 116
 paths listed in `verify/unshipped_paths.txt` are not shipped; none is needed to run the library, the
 gate or the examples (`tools/archdiag/m1.mjs` is the one shipped file that needs them).
 

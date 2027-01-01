@@ -2,8 +2,7 @@
 
 Usage (from the pack root):  python -X utf8 verify/list_unshipped.py reference-impl
 A path counts as shipped if it exists under reference-impl/, or relative to the citing file's
-directory or one of its two parents (skill-relative references such as references/x.md or
-../product-design-thinking/references/x.md).
+directory or one of its two parents (skill-relative references such as references/x.md).
 """
 import collections, pathlib, re, sys
 
@@ -16,7 +15,7 @@ for f in sorted(root.rglob("*")):
         continue
     for m in pat.finditer(f.read_text(encoding="utf-8", errors="replace")):
         p = m.group(1).rstrip(".")
-        bases = [root, f.parent, f.parent.parent, f.parent.parent.parent, root / "skills" / "product-design-thinking"]
+        bases = [root, f.parent, f.parent.parent, f.parent.parent.parent]
         if any((d / p).exists() for d in bases):
             continue
         refs[p].add(f.relative_to(root).as_posix())

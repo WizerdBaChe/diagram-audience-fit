@@ -8,7 +8,8 @@ Maintainer tool, not part of the capability: needs Python Playwright with Chromi
 Inputs  : reference-impl/view-pages/diagram-authoring/*.html (the shipped example pages)
 Inputs also: docs/self-portrait/self-audit.html + self-owner-view.html (the hero pair)
 Outputs : docs/assets/hero.zh-TW.png, hero.en.png, audit-tabs.gif, line-hop.png,
-          flowchart.png, owner-view.png, pipeline.zh-TW.png + pipeline.en.png (from the SVGs; run
+          flowchart.png, owner-view.png, marks.png (from marks.build.mjs; --only marks renders just it),
+          pipeline.zh-TW.png + pipeline.en.png (from the SVGs; run
           node docs/assets/pipeline.build.mjs [--lang en] first; --only pipeline [--selftest] renders just them)
 Output bytes are not claimed to be deterministic (browser font rendering); the pages are.
 """
@@ -163,6 +164,23 @@ def _pipeline_cases(browser, tmp: Path, lang: str, cases) -> int:
     return bad
 
 
+def marks(browser, tmp: Path) -> int:
+    page_file = tmp / "marks.html"
+    subprocess.run(["node", str(OUT / "marks.build.mjs"), str(page_file)], check=True, stdout=subprocess.DEVNULL)
+    pg = browser.new_page(viewport={"width": 1280, "height": 900}, device_scale_factor=1.5)
+    pg.goto(page_file.as_uri())
+    pg.wait_for_timeout(700)
+    status = pg.inner_text("#geoStatus")
+    # the figure with its legend and arrowhead definitions, without the page's own heading, tabs and report
+    pg.evaluate("""() => { const f = document.querySelector('svg.dia'), l = document.querySelector('.legendbar'), d = document.createElement('div');
+      d.id = 'shot'; d.style.cssText = 'background:#fff;padding:16px 12px;width:1256px'; f.style.cssText += ';width:1232px;height:auto;display:block';
+      d.append(...[...document.querySelectorAll('svg')].filter((s) => s.querySelector('marker') && s !== f), l, f); document.body.replaceChildren(d); }""")
+    pg.locator("#shot").screenshot(path=str(OUT / "marks.png"))
+    pg.close()
+    print(f"marks: {status}")
+    return 0 if "PASS" in status else 1
+
+
 def build(tmp: Path) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
@@ -220,11 +238,18 @@ if __name__ == "__main__":
             code = pipeline(b, Path(d), selftest="--selftest" in sys.argv)
             b.close()
         sys.exit(2 if code else 0)
+    if "--only" in sys.argv and sys.argv[sys.argv.index("--only") + 1] == "marks":
+        with tempfile.TemporaryDirectory() as d, sync_playwright() as p:
+            b = p.chromium.launch()
+            code = marks(b, Path(d))
+            b.close()
+        sys.exit(2 if code else 0)
     with tempfile.TemporaryDirectory() as d:
         build(Path(d))
         with sync_playwright() as p:
             b = p.chromium.launch()
             pipeline(b, Path(d))
+            marks(b, Path(d))
             b.close()
     for f in sorted(OUT.glob("*.*")):
         if f.suffix in {".png", ".gif"}:

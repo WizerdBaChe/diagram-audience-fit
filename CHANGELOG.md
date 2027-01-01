@@ -2,6 +2,44 @@
 
 Versions are git tags; each GitHub release attaches a zip built from that tag.
 
+## v1.7.0 — 2027-01-01
+
+Marks for who sets a line going, why it takes a person, where someone must look and what someone sees; three
+new rows and a written reason in the view table; the defects of an outside review fixed; and the other origin
+changes since v1.6.0 copied by the refresh script (origin commit `6a2918c7c`). 13 of 13 controls ok. The example
+pages and their rebuild hashes are those of v1.6.0.
+
+- **Line and box marks (archdiag `emit.mjs`, `schema.mjs`, `layout.mjs`, `route.mjs`, `delta.mjs`), all optional:** edge
+  `push` (`human`, `ai`, `code`, `clock`, `unknown`), `why`, `carries`, `times`; node or edge `must` (at most three in
+  a view; prints what goes wrong when nobody looks); node `seen`. The page adds a legend for the marks it uses.
+  New warnings L18 `repeated-line` and L19 (marks used so often that they say nothing). The router keeps a big
+  label off its own line's turns, ends and hops when it can. A model without these fields keeps its page bytes. The
+  drawn text (人, 程, 時, 必看, 不看：, the legend) is Chinese and fixed in `emit.mjs`.
+- **Rules:** `notation-precision.md` §1 (who sets it going, why a person, must look, seen) and §2 (one move, one line);
+  audience-fit R17 and R18 say the same for reader editions.
+- **View selection:** rows for "how do A and B differ", "how are these classified" and "too many relations to draw as
+  lines", and a four-line reason (why this view, why not the other) for a figure that matters.
+- **Moved files (upgrade note):** `representation-models.md` and `view-integrity-checks.md` are now under
+  `skills/diagram-authoring/references/` (before: `skills/product-design-thinking/references/`). Replace the whole
+  `diagram-authoring` folder; the skill stops when either file is missing there.
+- **Defects reported by an outside review (2026-12-24), fixed at the origin:** archdiag: evidence anchors read every
+  range of a citation and name one they cannot read; two pages that would share one envelope id are refused; container
+  changes reach the model diff; a container's declared role survives to the page check; `m1.mjs` and `rev-ab.mjs` find
+  builds that import the library by another route, put overwritten pages back and name what they skipped (new
+  `rev-copy.mjs`, `js-scan.mjs`, `m1-selftest.mjs`). afgate: `id-like` nouns such as `SHA-256` WARN and no longer FAIL;
+  `sums` reads Markdown tables without outer pipes and HTML tables with colspan or nesting, and WARNs when it could not
+  recompute a total; `2026.8.1` is a date; `--allow` matches with or without thousands separators; line numbers are the
+  file's own.
+- **Also from the origin:** both skills shortened (general advice cut, procedures kept); `shots.py` saves one picture per
+  view of a built page; `figure-self-read.md` covers pictures the user sent; new part-principles on content versus
+  staging motion, phones and narrow screens, and settling a text before its versions.
+- **README:** one new figure (`docs/assets/marks.png`, from `docs/assets/marks.build.mjs`). The self-portrait still draws
+  the v1.0.0 file structure.
+- **Shipped files:** 53 → 57 under `reference-impl/`. Unshipped referenced paths 106 → 116 (`verify/unshipped_paths.txt`).
+- **Outbound edits** (BUILD-SPEC §9 items 1, 2, 3): the second outside reader's name and item id, one short session id,
+  and the name of a research folder.
+- **Not run this release:** `viewer-check.mjs`, and the in-page check on the three example pages.
+
 ## v1.6.0 — 2026-12-10
 
 An in-figure viewer on every page the renderer builds, an ideal-first audit procedure, and the origin

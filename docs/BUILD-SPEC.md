@@ -1,8 +1,8 @@
 ---
 layer: share-repo spec
 audience: agent (builder)
-version: 1.6.0
-snapshot: 2026-12-10
+version: 1.7.0
+snapshot: 2027-01-01
 ---
 
 # BUILD SPEC — verifiable architecture/audit diagrams and their reader-facing editions
@@ -10,7 +10,7 @@ snapshot: 2026-12-10
 Audience: an agent that has never seen this capability and must build an equivalent in its own
 environment. Read this file fully, then `docs/EVIDENCE.md`, then the files under `reference-impl/`
 (the working originals this spec describes; adapt them, do not paste them wholesale). Snapshot date
-2026-12-10. Earlier editions (2026-10-11, 2026-10-19, 2026-10-24) were folder-and-zip packs; this repo
+2027-01-01. Earlier editions (2026-10-11, 2026-10-19, 2026-10-24) were folder-and-zip packs; this repo
 continues them as release `1.0.0` (see `CHANGELOG.md`).
 
 **What changed since the 2026-10-24 edition:** flowchart node kinds (`term`, `decision`, `note`) and
@@ -57,6 +57,15 @@ part of its "unchanged" check (§3); audit mode's "ideal first, then compare" pr
 `skills/diagram-authoring/references/audit-ideal-first.md`; design-axes principles carry ids and
 enforcer tags. The shipped audit page stays the origin's frozen edition (no viewer): its rebuild now
 has another hash than the shipped file (EVIDENCE M1); 13 of 13 controls ok.
+**Since 1.6.0 (release 1.7.0):** a line can say who sets it going (`push`), why that has to be a person
+(`why`) and what it carries (`carries`, `times`); a line or a box can be marked must-look (`must`, at most
+three in a view, each printing what goes wrong when nobody looks) and a box seen by someone (`seen`, §3);
+new warnings L18 `repeated-line` and L19 (marks used so often that they say nothing); notation-precision §1
+and audience-fit R17/R18 state the rules. `representation-models.md` and `view-integrity-checks.md` moved
+from `skills/product-design-thinking/references/` to `skills/diagram-authoring/references/`, and the view
+table gains rows for differences, classes and dense relations plus a four-line reason for the view chosen.
+The defects an outside reader's review reported on 2026-12-24 are fixed (`CHANGELOG.md`). Example page
+hashes are as in 1.6.0.
 
 ## 0. What it is, in one paragraph
 
@@ -73,11 +82,11 @@ owner is **re-drawn** as a presentational view, not annotated.
 
 | Part (path under `reference-impl/`) | Kind | Job |
 |---|---|---|
-| `skills/diagram-authoring/SKILL.md` + `references/{notation-precision,carrier-playbook}.md` | agent instructions | mode router, Steps 0–6, coverage declaration, drawing rules (incl. hops and junction dots, §2), carrier choice and precision ceilings |
-| `skills/product-design-thinking/references/representation-models.md` | theory | which view answers which question; per-tier view sets; blind-spot pairing |
-| `skills/product-design-thinking/references/view-integrity-checks.md` | theory + format | §1 per-view checks, §2 cross-view correspondence, §3 gap-report fields |
-| `tools/archdiag/` | Node ESM library, no npm deps | structural model → schema → build-time asserts → emit HTML/SVG → a11y assert → write + sha256 receipt; in-page geometry self-check; orthogonal router (rev 1–5); line clearance (`clearance.mjs`); hop plan; model differ; topology and layout warnings; archview envelope; evidence anchors; `m1.mjs` receipt regression (origin maintenance tool, needs unshipped parts); `rev-ab.mjs` router revision A/B (origin maintenance tool, runs over `m1.mjs --list`) |
-| `skills/audience-fit/SKILL.md` + 5 references | agent instructions | when to fire, modes A1/A2/B/C, guardrails, paired delivery, R1–R16 for re-drawn views (R14: default visual vocabulary when none is inherited; R15: a line stays near its relation; R16: two kinds of line never share one run) |
+| `skills/diagram-authoring/SKILL.md` + `references/{notation-precision,carrier-playbook,audit-ideal-first}.md` | agent instructions | mode router, Steps 0–6, coverage declaration, drawing rules (incl. hops and junction dots, §2; who sets a line going and must-look marks, §1), carrier choice and precision ceilings, audit mode's ideal-first procedure |
+| `skills/diagram-authoring/references/representation-models.md` | theory | which view answers which question; why this view and not another; per-tier view sets; blind-spot pairing |
+| `skills/diagram-authoring/references/view-integrity-checks.md` | theory + format | §1 per-view checks, §2 cross-view correspondence, §3 gap-report fields |
+| `tools/archdiag/` | Node ESM library, no npm deps | structural model → schema → build-time asserts → emit HTML/SVG → a11y assert → write + sha256 receipt; in-page geometry self-check; orthogonal router (rev 1–5); line clearance (`clearance.mjs`); hop plan; model differ; topology and layout warnings; archview envelope; evidence anchors; `m1.mjs` receipt regression (origin maintenance tool, needs unshipped parts); `rev-ab.mjs` router revision A/B (origin maintenance tool, runs over `m1.mjs --list`; `rev-copy.mjs` and `js-scan.mjs` are its parts); `shots.py`, one picture per view of a built page (needs Playwright) |
+| `skills/audience-fit/SKILL.md` + 5 references | agent instructions | when to fire, modes A1/A2/B/C, guardrails, paired delivery, R1–R18 for re-drawn views (R14: default visual vocabulary when none is inherited; R15: a line stays near its relation; R16: two kinds of line never share one run; R17: one move, one line, its label saying how it goes and what it carries; R18: mark where the reader must look) |
 | `tools/audience-fit-gate/afgate.py` (+ `vendor/term_match.py`) | Python CLI, stdlib only | rules on what is determinable in a rewrite: `voice`, `values`; reports `limits`; screens `scope`, `terms`, `sums`, `style` (WARN only) |
 | `rules/{figure-self-read,layout-convergence,deliverable-doc-refs,verification-ladder}.md` | cross-cutting rules | evidence for rendered figures; when to stop moving a layout; reader editions of documents; which rung of evidence a check carries |
 | `skills/ux-walkthrough/references/decision-point-contract.md` | reference | the per-decision-point contract audience-fit mode B (UI copy) writes against |
@@ -138,6 +147,20 @@ report reviewed by a clean-context reader → (optional) audience-fit A1 owner v
 - **Flowchart kinds**: node kinds `term`, `decision`, `note`; edge `annot`. Every routed end on a
   decision is a diamond vertex (router clamp + build assert + in-page check #11, emitted only on pages
   that draw a decision). Calibration: `node tools/archdiag/flow-selftest.mjs`.
+- **Who, why, what, where to look** (all optional, since 1.7.0; a model without them keeps its bytes).
+  Edge `push`: `human` 人 in a circle, `ai` AI in a square, `code` 程 in a hexagon, `clock` 時 in a double
+  ring, `unknown` ？ in a broken circle; the shape carries it, colour stays with the edge type. `pill` says
+  how the line goes; `carries` (a list) what it carries; `times` how often. `why` is one line on what only a
+  person can give; it needs a pill and a pusher that is a person, or a line left unmarked because the
+  caption names the majority pusher. `must` (node or edge; an edge needs a pill) is the text of what goes
+  wrong when nobody looks: the element gets a dark outline, a numbered 必看 tag and the line 「不看：…」.
+  `seen: true` (node, not a decision) draws an eye. The page explains the marks it uses in its legend. The
+  mark letters, the tag, the prefix and that legend are Chinese, fixed in `emit.mjs`: change them there for
+  another language. `layout.mjs` warns L18 `repeated-line` (one move drawn as several lines) and L19 (more
+  than three must-look tags in a view; an eye on more than half the boxes or one pusher mark on more than
+  half the lines, in views of at least four; a tag over a line or another box; a must-look box too short for
+  its lines). The tag stands above its box: leave 24 px there. `schema.mjs` refuses a mark it cannot draw.
+  Calibration: `flow-selftest.mjs`.
 - **Topology readability** (`topology.mjs`) is WARN only, because geometry checks pass a drawing that
   shows no topology (nodes stacked in one column, every edge on one side trunk). Four checks: one line
   with an edge between non-adjacent nodes; ≥4 edges and ≥50 % of them on one collinear run; ≥3 boxes in
@@ -174,7 +197,7 @@ report reviewed by a clean-context reader → (optional) audience-fit A1 owner v
   `result.layout`, never in page bytes: L1 pill over a node, L2 micro-jogs, L3 two edges sharing a
   track, L5 no room for a hop, L6 text wider than its node (every node kind), L7 bare crossing; and,
   through `clearance.mjs`, L4 an edge riding a container border plus L8–L15 (line clearance, above;
-  L12 is an edge riding a node border).
+  L12 is an edge riding a node border); L18 and L19 (marks, above).
 - **Archview envelope** (`envelope.mjs`): `build()` writes a sidecar declaring what an audit view
   covers when the call declares it. **Evidence anchors** (`anchors.mjs`): with `archview.anchors:
   {root, at}`, every machine-form `ev` is resolved against the audited repo at the pinned commit before
@@ -252,19 +275,19 @@ review items. Re-run the script after adapting anything.
 | A7 | contrast check | `node tools/archdiag/tokens.mjs --check` exits 0 (1 known WARN) / set a text fill to its background colour → exit 2 |
 | A8 | Step 0 traceability | every element of a new audit has a basis or `[assumed]` / an element with neither is flagged in review |
 | A9 | reality-gap row produced | a resource with a referrer outside the drawing yields one `reality-gap` row / a fully drawn resource yields none |
-| A10 | afgate calibration | `python tools/audience-fit-gate/afgate.py --selftest` → `calibration: PASS` (52 `[ok]` lines) / corrupt one fixture number → the `values` side fails |
+| A10 | afgate calibration | `python tools/audience-fit-gate/afgate.py --selftest` → `calibration: PASS` (67 `[ok]` lines) / corrupt one fixture number → the `values` side fails |
 | A11 | afgate `voice` | the shipped owner view's main text → 0 FAIL / insert a file path into a reader paragraph → FAIL |
 | A12 | paired delivery | an owner view ships with its original, the R5 mapping table and both renders (text rewrites: 3–6 verbatim excerpts) / a rewrite alone is rejected at review |
 | A13 | topology warnings fire on a degenerate layout | `topology.mjs --selftest` → `calibration: PASS`; shipped audit page → exit 0, 0 WARN / every node moved into one column → exit 1, `single-line` WARN; one pill renamed `包含` → a `contain-edge` WARN |
 | A14 | layout warnings are WARN only and measured | audit build as shipped (`rev: 1`) → exit 0, 201 `layout WARN`, page sha = A2 / same build with `rev: 2` → exit 0, a different count (105) and different bytes |
 | A15 | envelope and anchors self-tests | `envelope.mjs --selftest` and `anchors.mjs --selftest` → `SELFTEST PASS` / any failing case → non-zero exit |
-| A16 | flowchart kinds and hops | `flow-selftest.mjs` → PASS (58 `ok` cases); audit build as shipped (hops) → 0 `L7 bare-crossing` / same build with `crossingStyle: 'plain'` → 2 `L7` and different bytes (before the v1.4.0 folder move they equalled the 2026-10-24 edition's page, `b1377243…`) |
-| A17 | line clearance warns, never fails | `clearance.mjs --selftest` → 51/51; page CLI on the flowchart specimen → exit 0, 0 warnings / page CLI on the audit page (issued before the classes) → exit 1, 141 warnings, page bytes untouched |
+| A16 | flowchart kinds and hops | `flow-selftest.mjs` → PASS (118 `ok` cases, the v1.7.0 marks included); audit build as shipped (hops) → 0 `L7 bare-crossing` / same build with `crossingStyle: 'plain'` → 2 `L7` and different bytes (before the v1.4.0 folder move they equalled the 2026-10-24 edition's page, `b1377243…`) |
+| A17 | line clearance warns, never fails | `clearance.mjs --selftest` → 53/53; page CLI on the flowchart specimen → exit 0, 0 warnings / page CLI on the audit page (issued before the classes) → exit 1, 141 warnings, page bytes untouched |
 
 ## 8. Adapt to your environment (re-check before trusting)
 
 - Paths in the shipped text (`~/.claude/...`, `tools/...`, `rules/...`, `ops/...`) are the origin
-  environment's layout; `reference-impl/` mirrors it so relative imports resolve. 106 referenced paths
+  environment's layout; `reference-impl/` mirrors it so relative imports resolve. 116 referenced paths
   are **not shipped** (generated by scanning every shipped file for environment paths and resolving each
   against the repo — `verify/list_unshipped.py`, full list in `verify/unshipped_paths.txt`). Grouped:
   `ops/*` (judgment, UAT, integrity sweep, rules index); rules `office-deck-deliverables`,
@@ -293,7 +316,7 @@ review items. Re-run the script after adapting anything.
 
 ## 9. Declared edits relative to the origin (everything else is byte-identical)
 
-Applied to fresh copies on 2026-12-10 by an anchored script kept by the maintainer (each anchor must
+Applied to fresh copies on 2027-01-01 by an anchored script kept by the maintainer (each anchor must
 hit its stated count, or the run stops before writing). The policy is to remove what identifies a
 third party or a private location, and to keep everything that carries information.
 
@@ -302,17 +325,20 @@ third party or a private location, and to keep everything that carries informati
    `afgate.py` (comment only): an exchange contact's folder and item id in the `scope` provenance line
    → "its pit 7". Since 1.5.0 also: the same contact's item id after "reported from outside" in
    `clearance.mjs` and `route.mjs` (comments only), `MAINTENANCE.md`, `presentational-view.md` (R16) and
-   `notation-precision.md` (dropped, the date kept); and in `references/design-axes/part-principles.md`
+   `notation-precision.md` (dropped, the date kept). Since 1.7.0 the name of a second outside
+   reader, whose review reported the defects fixed in this release, and the item id of that report →
+   "outside review" (comments, self-test titles and records; 13 files under `tools/`). And in `references/design-axes/part-principles.md`
    the owner's personal notes-vault name in a provenance bracket (2 places) → 「作者的筆記庫」.
 2. **Session id and local page.** `skills/audience-fit/references/presentational-view.md`: a session id
    and a local path to an analysis page → "analysis kept locally, not shipped". Since 1.6.0 also the
    short session ids (8 hex characters after `session`, or after `s:`) and two opaque feedback-sheet
    criterion ids in provenance brackets are dropped and the sentence kept: `part-principles.md` (3 + 1),
-   `MAINTENANCE.md` (3), `audit-ideal-first.md` (1), `deliverable-doc-refs.md` (1). The screen carries
+   `MAINTENANCE.md` (3), `audit-ideal-first.md` (1), `deliverable-doc-refs.md` (1); since 1.7.0 also `figure-self-read.md` (1). The screen carries
    two patterns for the short-id shape, and its planted positive fires them.
-3. **Drive root.** 16 occurrences in 6 files (`part-principles.md` 9, `notation-precision.md` 2,
+3. **Drive root.** 18 occurrences in 6 files (`part-principles.md` 11, `notation-precision.md` 2,
    `figure-self-read.md` 1, `MAINTENANCE.md` 2, `m1.mjs` 1 comment, `mfp-audit-f3.build.mjs` 1 comment):
-   the origin's project-folder drive root → `<projects>`. Emitted pages equal their rebuilds (A2 hashes).
+   the origin's project-folder drive root → `<projects>`; since 1.7.0 also the name of the origin's research
+   folder in `skills/audience-fit/SKILL.md` (1, dropped). Emitted pages equal their rebuilds (A2 hashes).
 4. **Home directory.** `tools/archdiag/README.md` (example comment): the origin's home path →
    `~/.claude`.
 5. **Research-project origins.** Provenance lines that named the origin's research

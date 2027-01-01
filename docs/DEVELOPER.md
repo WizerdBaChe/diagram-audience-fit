@@ -22,9 +22,8 @@ diagram-audience-fit/
 │   └── assets/                   README 用圖＋重生腳本 build_assets.py、運作流程圖 pipeline.build.mjs
 ├── reference-impl/               原環境 ~/.claude 的實際原檔（逐位元組，宣告修改見規格 §9）
 │   ├── skills/
-│   │   ├── diagram-authoring/    畫圖的做法本體＋記號精準度、載體手冊
+│   │   ├── diagram-authoring/    畫圖的做法本體＋選型表、視圖健全性檢查、記號精準度、載體手冊
 │   │   ├── audience-fit/         對讀者調校＋5 份參照
-│   │   ├── product-design-thinking/references/   選型表、視圖健全性檢查
 │   │   └── ux-walkthrough/references/            介面文案的決策點契約
 │   ├── tools/
 │   │   ├── archdiag/             Node 繪圖程式庫（免 npm install）
@@ -39,7 +38,7 @@ diagram-audience-fit/
     ├── run_controls.py           機器驗收（每項同時跑會過／不會過兩種輸入）
     ├── controls_run.txt          我們這邊的執行紀錄（從乾淨 clone 跑）
     ├── list_unshipped.py         產生「沒附路徑」清單
-    └── unshipped_paths.txt       原檔提到但沒附的 106 個路徑
+    └── unshipped_paths.txt       原檔提到但沒附的 116 個路徑
 ```
 
 ## 元件與呼叫關係
@@ -49,7 +48,7 @@ flowchart TB
   subgraph skills["skills（做法，給 agent 讀）"]
     DA["diagram-authoring<br/>SKILL.md"]
     AF["audience-fit<br/>SKILL.md"]
-    PDT["product-design-thinking<br/>選型表・健全性檢查"]
+    PDT["diagram-authoring/references<br/>選型表・健全性檢查"]
     UX["ux-walkthrough<br/>決策點契約"]
   end
   subgraph tools["tools（程式）"]
@@ -100,18 +99,20 @@ flowchart TB
 | `asserts.mjs` | 建置期斷言（例如判斷菱形的線必須接在頂點） |
 | `route.mjs` | 正交連線路由與標籤（pill）擺放 |
 | `hops.mjs` | 跳線與接點：只經過的交叉畫半圓，真相接畫實心點 |
-| `topology.mjs` / `layout.mjs` | 拓撲與版面可讀性**警告**（不會讓建置失敗） |
+| `topology.mjs` / `layout.mjs` | 拓撲與版面可讀性**警告**（不會讓建置失敗）；v1.7.0 起多兩種：L18 同一件事重複畫線，L19 標記用太多（一張超過 3 個「必看」、過半的框有眼睛、過半的線標同一種推動者） |
 | `clearance.mjs` | 連線間距 (line clearance) 檢查：版面警告、路由器第 3、4 版的避讓成本、單頁命令列共用同一套；L16/L17 抓「線離開自己的框、繞遠路」；L10 `fan-mixed`（v1.5.0）抓「兩種外觀的線在同一節點前併成一段」，只有第 5 版（需自己指定）把它算進成本 |
 | `tokens.mjs` | 樣式 token 表＋對比度檢查 |
 | `emit.mjs` / `tables.mjs` | 輸出 SVG、頁面與節點／邊表；v1.6.0 起頁面預設帶圖內檢視器（縮放列、Ctrl／⌘＋滾輪或雙指縮放、放大後拖曳平移、符合畫面、全螢幕；`build()` 選項 `viewer: false` 關掉） |
+| `emit.mjs` 的標記（v1.7.0） | 線：`push` 誰讓它走（人、AI、程式、時間、不知道）、`why` 為什麼要人、`carries` 送什麼、`times` 幾次；框或線：`must` 沒人看會怎樣（畫出「必看」標籤）；框：`seen` 有人會看這個畫面（眼睛）。都可不填，不填時輸出的位元組不變；標記文字是中文，寫在 `emit.mjs` 裡 |
+| `shots.py` | 把建好的頁面每張圖各存成一張圖片（要 Playwright） |
 | `viewer-check.mjs` | 在**已建好的頁面**上實測檢視器行為（滾輪不吃掉換頁、縮放點不漂移、拖曳、邊界、列印…）；需要 Playwright（環境變數 `ARCHDIAG_PLAYWRIGHT` 指到它的 `index.mjs`），找不到就 exit 2；驗收腳本不跑它 |
 | `selfcheck.mjs` | 頁內幾何自檢（瀏覽器打開時執行） |
 | `envelope.mjs` / `anchors.mjs` | 快照封套與證據錨點（每個元素對回來源）；封套會記下輸出路徑，換路徑重建就改寫封套，Windows 上只差大小寫視為同一處（v1.6.0） |
 | `envelope-output-selftest.mjs` | 上述「輸出路徑」的正反兩面自測（`envelope.mjs --selftest` 會呼叫它） |
 | `delta.mjs` | 兩版模型的差異 |
-| `flow-selftest.mjs` | 流程圖與跳線的雙向校準 |
-| `m1.mjs` | 收據回歸；需要原環境另一個元件，這裡跑不起來 |
-| `rev-ab.mjs` | 路由器改版對照：所有建置用新舊兩版各跑一次，每條變動的線都要有警告類別解釋；靠 `m1.mjs --list`，這裡同樣跑不起來 |
+| `flow-selftest.mjs` | 流程圖、跳線與標記的雙向校準 |
+| `m1.mjs`（自測 `m1-selftest.mjs`） | 收據回歸；需要原環境另一個元件，這裡跑不起來 |
+| `rev-ab.mjs`（加 `rev-copy.mjs`、`js-scan.mjs`） | 路由器改版對照：所有建置用新舊兩版各跑一次，每條變動的線都要有警告類別解釋；靠 `m1.mjs --list`，這裡同樣跑不起來 |
 | `vendor/archify-geometry.mjs` | 借用的幾何函式（MIT，見 THIRD_PARTY_NOTICES） |
 
 ## 環境需求
@@ -128,7 +129,7 @@ flowchart TB
 python -X utf8 verify/run_controls.py reference-impl <一個還不存在的新資料夾>
 ```
 
-腳本把 `reference-impl/` 複製到那個資料夾、對副本做突變、跑完刪掉。每一項同時跑「該通過」與「該失敗」兩種輸入並印出兩邊的值，結尾 `-> ok` 才算過。和 [`verify/controls_run.txt`](../verify/controls_run.txt) 比對：sha256 與計數要一致，`route stats` 的毫秒數不用比。目前的紀錄（v1.6.0，乾淨 clone）：A1–A5、A7、A10、A11、A13–A17 共 13 項全過。
+腳本把 `reference-impl/` 複製到那個資料夾、對副本做突變、跑完刪掉。每一項同時跑「該通過」與「該失敗」兩種輸入並印出兩邊的值，結尾 `-> ok` 才算過。和 [`verify/controls_run.txt`](../verify/controls_run.txt) 比對：sha256 與計數要一致，`route stats` 的毫秒數不用比。目前的紀錄（v1.7.0，乾淨 clone）：A1–A5、A7、A10、A11、A13–A17 共 13 項全過。
 
 ## 設計上刻意的幾件事（改之前請先看）
 
@@ -146,14 +147,14 @@ python -X utf8 verify/run_controls.py reference-impl <一個還不存在的新�
 ## 範圍與限制
 
 - 只在 **Windows 11 + Node 24.22 + Python 3.12** 實跑過。
-- 頁內幾何自檢（規格 A6）這次沒有在瀏覽器裡重跑，`viewer-check.mjs`（縮放列行為）也沒跑（原環境自己的瀏覽器紀錄：19 頁通過，2026-11-28，見 `MAINTENANCE.md`，那是原環境的證據）；外觀也沒有為這一版重新人工確認，原頁當初的人工驗收只適用原頁。
+- 頁內幾何自檢（規格 A6）這次只在說明首頁的標記範例圖上跑過（通過），三張範例頁沒有重跑，`viewer-check.mjs`（縮放列行為）也沒跑（原環境自己的瀏覽器紀錄：19 頁通過，2026-11-28，見 `MAINTENANCE.md`，那是原環境的證據）；外觀也沒有為這一版重新人工確認，原頁當初的人工驗收只適用原頁。
 - `tools/archdiag/m1.mjs` 需要原環境另一個元件（沒附），在這裡跑不起來。
 - 模型裡有指向不存在節點的連線時，建置會失敗，路由器會點名是哪張圖、哪條連線、缺哪個 id（v1.0.2 起；之前是 `TypeError` 崩潰，規格 A3）。
 - 兩個檢查工具還沒修的已知缺口（設計層級，不是計算錯誤）列在 `docs/EVIDENCE.md` 的 Not claimed。
-- 原檔中提到的 106 個路徑**沒有附**（其他 skill、規則索引、審查紀錄、提案單、幾支別的檢查工具）；跑程式庫、檢查工具、範例都不需要它們。清單在 `verify/unshipped_paths.txt`。
+- 原檔中提到的 116 個路徑**沒有附**（其他 skill、規則索引、審查紀錄、提案單、幾支別的檢查工具）；跑程式庫、檢查工具、範例都不需要它們。清單在 `verify/unshipped_paths.txt`。
 - 文中的 hook、瀏覽器面板規則、決策紀錄、「使用者裁定」是原環境的機制，讀成「為什麼這樣設計」，不是你也得照做的規則。
 - 範例是原環境某個產品（一個貼文媒體下載工具）的稽核頁，內容與你無關，看的是做法與重畫前後的取捨。
-- 相對原檔的修改只有七類（其餘逐位元組相同）：外部交流對象的名稱與編號、一個 session 編號與本機分析頁路徑、原環境專案資料夾的磁碟根目錄改成 `<projects>`（工具類專案名與檔名保留）、家目錄路徑改成 `~/.claude`、研究專案的出處改寫成中性說法（日期與教訓編號保留）、作者個人寫作筆記的一節與指向它的一句不隨附、維護步驟 M7 裡維護者本機分享資料夾的位置改成「下一次發布」。逐條見規格第 9 節。
+- 相對原檔的修改都逐條列在規格第 9 節（其餘逐位元組相同），主要是：外部交流對象的名稱與編號、一個 session 編號與本機分析頁路徑、原環境專案資料夾的磁碟根目錄改成 `<projects>`（工具類專案名與檔名保留）、家目錄路徑改成 `~/.claude`、研究專案的出處改寫成中性說法（日期與教訓編號保留）、作者個人寫作筆記的一節與指向它的一句不隨附、維護步驟 M7 裡維護者本機分享資料夾的位置改成「下一次發布」。逐條見規格第 9 節。
 
 ## 人工驗收清單
 
@@ -189,6 +190,8 @@ node docs/self-portrait/self-owner-view.build.mjs
 python -X utf8 reference-impl/tools/audience-fit-gate/afgate.py all docs/self-portrait/self-audit.html docs/self-portrait/self-owner-view.html
 ```
 
+這兩頁畫的是 v1.0.0 的檔案結構；選型表與健全性檢查在 v1.7.0 搬到 `diagram-authoring/references/`，圖沒有重畫。
+
 探針的限制寫在工程版的缺口報告（G3、G5）：它只認匯入、路徑字串與 4 個 skill 名稱，只在文字裡描述的依賴看不到。
 
 ## README 圖片怎麼重生
@@ -200,6 +203,8 @@ python -X utf8 docs/assets/build_assets.py
 ```
 
 範例頁改了就重跑。圖片位元組會因字型渲染而不同，不宣稱可逐位元組重現；頁面本身才是可重現的。
+
+「標記」範例圖由 [`marks.build.mjs`](assets/marks.build.mjs) 用隨附的程式庫畫出來，`build_assets.py --only marks` 只重生這一張。
 
 「運作流程」圖不是截圖，是照展示圖規則 R14 直接畫的：先跑 [`pipeline.build.mjs`](assets/pipeline.build.mjs) 產生 SVG（英文版加 `--lang en`），再只渲染這張並跑頁內文字檢查：
 

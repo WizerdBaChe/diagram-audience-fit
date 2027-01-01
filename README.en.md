@@ -76,6 +76,16 @@ This repository connects both ends:
 
 </td>
 </tr>
+<tr>
+<td colspan="2" valign="top">
+
+**Who sets it going, where to look** (v1.7.0)<br>
+<sub>The mark at the head of a label says what moves the line: 時 the clock, AI, 人 a person, 程 a program. 必看 is a must-look tag with what goes wrong if nobody does; an eye means someone looks at this box</sub>
+
+<img src="docs/assets/marks.png" alt="Made-up example, a weekly events notice: the clock sends the events calendar into a draft, an AI rewrites it after earlier notices, and a person confirms before it is published; that line carries must-look tag 1, saying a wrong date would go public if nobody looks. The published page has an eye mark, the publishing log does not." width="100%">
+
+</td>
+</tr>
 </table>
 
 <sub>The example is a real audit of a media downloader from the author's environment, so labels inside the figures are in Chinese; what transfers is the method. Source pages: [`reference-impl/view-pages/diagram-authoring/`](reference-impl/view-pages/diagram-authoring/) — open them in any browser.</sub>
@@ -139,6 +149,8 @@ Four principles run through everything: **a diagram without a model is a screens
 | a machine-readable index (llms.txt) | [`llms.txt`](llms.txt) | English |
 
 ## This release
+
+**v1.7.0 (2027-01-01)**: a figure can show who sets each line going and where someone must look. A line can be marked as moved by a person, an AI, a program, the clock, or nobody knows yet; where it takes a person, one more line says why. A place that goes wrong when nobody looks gets a must-look tag that says what goes wrong, at most three per figure; a box someone actually looks at gets an eye, and the rest only store or pass things on. Overused marks and one move drawn as several lines raise a warning (never a build stop). The view-selection table gains three questions (what differs, how things are classified, too many relations), and an important figure now states why this kind of figure was chosen. Defects reported by an outside reader are fixed. The view-selection and integrity-check files moved into `diagram-authoring`: replace the whole folder when you upgrade. Figures without the new marks come out identical to the last version; the text on the marks is Chinese only for now; all 13 machine controls pass.
 
 **v1.6.0 (2026-12-10)**: figures zoom and pan inside the page. Every page the renderer builds gets a zoom bar above each figure: Ctrl or ⌘ plus the wheel, or a touchpad pinch, zooms (a plain wheel still scrolls the page), a drag pans once zoomed, plus fit-to-screen and full screen; pass `viewer: false` to build without it. A separate check (`viewer-check.mjs`, needs Playwright; not run for this release) tests these gestures in a real browser. Audit mode gains a procedure file, "draw the ideal first, then compare" (`audit-ideal-first.md`); each cross-medium principle now carries an id and an enforcing-tool tag, with several new principles; the snapshot envelope records its output path and can mark a view a newer one replaces. The shipped audit example page stays the origin's frozen edition (no zoom bar); the flowchart example is the re-issued page with it; all 13 machine controls pass.
 
