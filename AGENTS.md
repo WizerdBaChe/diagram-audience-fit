@@ -19,7 +19,8 @@
   here) spawns `node` builds and `m1.mjs --list` (which runs `python`), may launch a headless browser for overlays, writes and removes
   `_revab-*` copies beside each build; a file there named after the build that the copy overwrote is put back
   from the bytes held in memory (git is not involved since v1.7.0), any other changed file is left as it is and
-  named, and the earlier bytes of both are kept under `--out/overwritten-*/`;
+  named; what the copy wrote over a put-back file, and the earlier bytes of a file left changed, are kept under
+  `--out/overwritten-*/`;
   `reference-impl/tools/archdiag/viewer-check.mjs` (not run by the acceptance script) drives a headless browser through a
   Playwright install named by `ARCHDIAG_PLAYWRIGHT` (default: the unshipped sibling `tools/ui-shot`)
   and exits 2 without it;
