@@ -1,10 +1,9 @@
-# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2027-01-01; fresh git clone of 6806b1b (v1.8.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7; git 2.55.0)
-# shipped page sha256 (before the run): the owner view and the flowchart specimen equal the A2 rebuilt hashes below (3b773da1, 068db0d1); the shipped audit page (989f5b0f, the origin's frozen edition without the viewer) does NOT: its rebuild is 6e2bb45c (docs/EVIDENCE.md M1)
-## run 1: empty home
+# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2027-01-02; fresh git clone of 3bf0cb9 (v1.8.1 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; exit 0)
+# 13 of 13 controls ok; the shipped example pages are those of v1.8.0 (the audit page is the origin's frozen edition 989f5b0f, a rebuild emits 6e2bb45c)
 A2 built flowchart-notation-demo.build.mjs exit=0
 A2 built mfp-audit-f3-owner-view-v3.build.mjs exit=0
 A2 built mfp-audit-f3.build.mjs exit=0
-   route stats: l1 17/17 x0/0 242.3ms | l2p 16/16 x0/0 60.6ms | l3i 14/14 x0/0 88.9ms | tsm 19/19 x1/2 157.6ms | txd 23/23 x1/1 249.3ms
+   route stats: l1 17/17 x0/0 143.1ms | l2p 16/16 x0/0 37.7ms | l3i 14/14 x0/0 58.3ms | tsm 19/19 x1/2 102.0ms | txd 23/23 x1/1 158.5ms
    068db0d19dbe28b80da450725260823d4bb27f02d3a29c3e1cac19c5aeec31a1  flowchart-notation-demo.html
    3b773da18f914c06b6541c80b6f10ac142a83a7fa6d305c0fa3741d189b47e78  mfp-audit-f3-owner-view-v3.html
    6e2bb45c44e1f25523cc0181f02ae03d95aa08185ea3824c3906f38899ba91f2  mfp-audit-f3.html
@@ -21,19 +20,3 @@ A14 rev1 exit=0 layout WARN=201 sha=6e2bb45c44e1 | rev2 exit=0 layout WARN=105 s
 A15 envelope exit=0: SELFTEST PASS (envelope.mjs) | anchors exit=0: SELFTEST PASS (anchors.mjs) -> ok
 A16 flow-selftest exit=0 ok-cases=118 | hops (shipped) exit=0 bare-crossing=0 sha=6e2bb45c44e1 | plain pin exit=0 bare-crossing=2 sha=d60e39f64b77 -> ok
 A17 selftest exit=0: clearance selftest: 53/53 | clear page exit=0 warnings=0 | pre-clearance page exit=1 warnings=141 -> ok
-# run 1 exit 0, 13 of 13 controls ok
-## run 2: empty home, optional dependencies blocked (the controls import no third-party package and start no optional executable; the blocked names are the ones the maintainer tools use: Python package playwright and numpy, executable ffmpeg)
-# probe (the maintainer's block_imports.py --probe --block playwright,numpy --hide-exe ffmpeg):
-#   probe playwright: BLOCKED (want BLOCKED) -> ok
-#   probe numpy: BLOCKED (want BLOCKED) -> ok
-#   probe json: IMPORTED (want IMPORTED) -> ok
-# node modules: no control loads one (viewer-check.mjs needs Playwright and is not run by run_controls.py); nothing to block
-A2 built flowchart-notation-demo.build.mjs exit=0
-A2 built mfp-audit-f3-owner-view-v3.build.mjs exit=0
-A2 built mfp-audit-f3.build.mjs exit=0
-   route stats: l1 17/17 x0/0 249.3ms | l2p 16/16 x0/0 49.2ms | l3i 14/14 x0/0 86.9ms | tsm 19/19 x1/2 154.4ms | txd 23/23 x1/1 264.3ms
-   068db0d19dbe28b80da450725260823d4bb27f02d3a29c3e1cac19c5aeec31a1  flowchart-notation-demo.html
-   3b773da18f914c06b6541c80b6f10ac142a83a7fa6d305c0fa3741d189b47e78  mfp-audit-f3-owner-view-v3.html
-   6e2bb45c44e1f25523cc0181f02ae03d95aa08185ea3824c3906f38899ba91f2  mfp-audit-f3.html
-# run 2: the remaining 13 control lines (A2 without tools/archdiag ... A17) are character-identical to run 1 (diffed, 0 differences); only the route stats timings above differ
-# run 2 exit 0, 13 of 13 controls ok

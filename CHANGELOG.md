@@ -13,7 +13,7 @@ and the example pages are those of v1.8.0. 13 of 13 controls ok, with the same v
 - **A redesign keeps its art style (PP-094)**; changing the style is raised on its own.
 - The flat-look rule (PP-027) no longer covers games, 3D and generated pictures, which live on light.
 
-Some of these cite the origin's own records, which are not shipped.
+Some of these cite the origin's own records and rule files, which are not shipped (`verify/unshipped_paths.txt`).
 
 ## v1.8.0 — 2027-01-01
 

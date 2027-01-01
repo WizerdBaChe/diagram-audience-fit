@@ -7,7 +7,7 @@ version: 1.8.1
 # Evidence — what is measured, what each rule came from, which rules code enforces, what is not claimed
 
 Dates are the origin environment's local dates. "Measured for this release" = run on 2027-01-02
-against the files exactly as shipped (transcript: `verify/controls_run.txt`). "Origin record" = stated
+against the files exactly as shipped (transcript: `verify/controls_run.txt`). M14 to M16 are earlier runs, each at the version or date it names, not repeated. "Origin record" = stated
 in a shipped file, cited by path; not re-run here. Evidence rung of every control here: 0 (example
 inputs, each two-sided with both asserted values printed; `rules/verification-ladder.md`).
 
@@ -49,7 +49,7 @@ inputs, each two-sided with both asserted values printed; `rules/verification-la
   and every excluded name on the list must all fire: at least 3 plus the number of excluded names;
   this run: 15 hits, 5 excluded names) and then reports 0 hits on the repo. The screen and its
   name list are the maintainer's and not shipped. The declared edits are in spec §9.
-- **M8 Unshipped references.** 110 origin paths are listed as mentioned but not shipped
+- **M8 Unshipped references.** 111 origin paths are listed as mentioned but not shipped
   (`verify/unshipped_paths.txt`: `verify/list_unshipped.py` plus the maintainer's path census, which
   since v1.4.0 also indexes the origin's `view-pages/`; files that do ship are left out since v1.7.0,
   before that about five were listed by mistake). v1.3.0 listed
