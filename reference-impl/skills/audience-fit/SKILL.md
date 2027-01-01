@@ -5,19 +5,10 @@ description: 'Post-production audience-adaptation pass (受眾調校) for anythi
 
 # audience-fit — adapt finished output to the human who will actually read it
 
-The environment's output taxonomy stops at machine / LLM / human. This skill
-supplies the missing split inside "human": different readers need different
-granularity AND a different stance, and a document that is correct for its
-builder can be unusable for its consumer. Two observed failure shapes:
-
-1. **Engineering-voiced deliverables shown to non-builders** — e.g. a
-   diagram-authoring audit page whose main text is 「聚合表 (code 元件 → 圖上
-   方塊)」「漂移表 (claim vs 量測)」, or a research summary that walks the
-   reader through the author's debugging history before the answer.
-2. **UI copy written from the builder's stance** — e.g. 「引擎已就緒」 and
-   「還不能用」 true simultaneously on one screen (media-fetch-pipeline ASR
-   settings, corrected by user ruling 2026-08-28: 文案要從開發者視角換成
-   使用者視角).
+Two failures it answers: a builder's document handed to someone who did not build it (a page whose main
+text is 「聚合表 (code 元件 → 圖上方塊)」, a summary that walks the author's debugging before the answer), and
+UI copy written from the engine's side (「引擎已就緒」 beside 「還不能用」; user ruling 2026-08-28: 文案要從
+開發者視角換成使用者視角).
 
 This is a POST-production pass: it runs after another skill has produced its
 artifact, and never weakens that artifact — the engineering version stays
@@ -41,32 +32,23 @@ Ask: **who acts on this text next?**
   skill is the expression layer; that one verifies the stance as a task
   result (split 2026-09-07 after the codex Mode C review — a flow treated
   as content to explain is not a flow that has been walked).
-- Unclear who consumes it → default by provenance and SAY SO: audit / eval /
-  bench artifacts → evaluator; usage-facing artifacts (README, release
-  notes, GUI copy) → end_user. Declare the choice in the companion's
-  provenance block. Ask the one short question ONLY when two candidate
-  audiences would change the document's CONTENT, not just its tone — a
-  directed or offered run must not block on a question a default can
-  answer (round-1 field data: the executor had to decide off-script).
+- Unclear who consumes it → take the likeliest reader (audit or bench artifacts → an evaluator; README,
+  release notes, GUI copy → an end user) and say so in the provenance block. Ask only when two readers
+  would change the CONTENT.
 
 When another skill has just produced a qualifying deliverable, OFFER this
 pass in one line — never run it unprompted (it costs a document and the user
-may want the engineering version only).
+may want the engineering version only). Two cases need no offer: a page in a
+research project whose reader is an audience (discussion pack, show
+page) gets Mode A before delivery; and copy for outsiders written from scratch,
+even only in the reply, is itself the reader's version: fill the five reader
+premises of `references/design-axes/part-principles.md` §1 first.
 
-## Step 1 — pick the primary audience (Mode A)
+## Step 1 — one reader (Mode A)
 
-One document, ONE primary audience; serving others gets reading paths and
-appendices, never a blended voice. Granularity and description method per
-audience:
-
-| Audience | Their question | Granularity | Describe by | Drop from main text |
-|---|---|---|---|---|
-| end_user | 能做什麼、怎麼用、出問題找誰 | task-level steps | user actions & visible results | code paths, internals, commit history |
-| power_user | 怎麼調、錯誤怎麼讀 | config/flow level | settings, flows, log reading | implementation detail |
-| evaluator | 該不該採用、風險成本 | claims + evidence + limits | verified vs designed vs known-broken | mechanism detail, war stories |
-| maintainer | 怎麼改 | full engineering | the original artifact | nothing — they get the canonical version, not a rewrite |
-
-If the named audience is "maintainer", stop: Mode A has no work to do.
+One document, ONE primary reader; others get a reading path or an appendix, never a blended voice. An end
+user wants what it does and what to do when it fails; a power user, settings and how to read errors; an
+evaluator, claims with evidence and limits. A maintainer gets the canonical version: nothing to do here.
 
 ## Step 2 — route by mode
 
@@ -95,7 +77,7 @@ the wrong output):
   audience-fit owns the presentational view end to end, content and
   rendering (D-071): it reads diagram-authoring's structural model as input
   data (R5 maps to its element ids) and renders a node-and-edge SVG page
-  per that file's R1–R16 (R16: two kinds of line never share one run; R15: a line stays near its relation; R13: crossings hop via the shared
+  per that file's R1–R18 (R18: where a person must look and why; R17: one move is one line, marked with who sets it going; R16: two kinds of line never share one run; R15: a line stays near its relation; R13: crossings hop via the shared
   `tools/archdiag/hops.mjs` `hopEdges()`), calling a shared `tools/` renderer directly when
   the node count outgrows hand placement — never by handing the job to
   diagram-authoring. The card-grid form is a named user rejection
@@ -103,7 +85,7 @@ the wrong output):
   `ccfg-retrieval-audit-f1-owner-view.html` v2, user gate PASS 2026-08-31).
   **Lead views first:** when the reader asked a question (「X 長怎樣」), the
   A1 page opens with that question's lead views
-  (`skills/product-design-thinking/references/representation-models.md`
+  (`skills/diagram-authoring/references/representation-models.md`
   «Lead views»: structure view + one task flow) redrawn from
   diagram-authoring's precise versions; other views of the round follow as
   analysis material. A1 never invents the structure: units and edges come
@@ -151,28 +133,16 @@ silently after the next rebuild. Load, per artifact type:
 - Both apply to a typical audit/summary page; read both indexes, load the
   sections the artifact actually needs.
 
-Core moves (A2 in full; A1 applies them to its text surfaces), in order:
-before drafting, sample 1–2 accepted human-read
-documents from the same environment and match their register (de-ai-flavor
-B-4 — half of measured AI-ness is register mismatch; the symptom-triggered
-load below cannot fire before a draft exists, so this one move is inlined
-here); answer first (結論 before 證據 before 方法); reroute
-engineering-only content to an appendix instead of deleting it; first-mention
-terms as 白話名稱（術語）; keep limitations in the main text; translate every
-number; never let the reader walk the author's debugging path to reach the
-conclusion. A paragraph that de-ai-flavor check 12 makes you rewrite is planned
-first and its section's leads re-read as an outline afterwards
-(`~/.claude/references/writing-norms/paragraph-plan.md` §1–§2); the rest stay
-under Restraint. One term per thing across title, prose, diagram node labels and
-table headers — a step that walks the diagram is titled with the label of
-the node it points at, so the reader can find it on the drawing. Recompute
-every derived number before delivery and show the arithmetic once; table
-totals add up (re-borrow ledger B-14/B-15, from archify's explainer guide).
+Moves that are ours: before drafting, read 1–2 accepted human-read documents of this environment and
+match their register; engineering-only content moves to an appendix, never out; limitations stay in the
+main text; one term per thing across title, prose, node labels and table headers; recompute every derived
+number and table total before delivery. A paragraph that de-ai-flavor check 12 makes you rewrite is
+planned first (`~/.claude/references/writing-norms/paragraph-plan.md` §1–§2).
 
 Delivery is a PAIR, never the companion alone: hand over the canonical
-original in the same delivery, plus a 前後對照 of 3–6 verbatim excerpt
-pairs (original → companion, one line naming the rule that fired, and a
-fact-check note wherever a number moved). A rewrite delivered alone is an
+original in the same delivery, plus a 前後對照 of verbatim excerpt
+pairs, as many as the judge needs to see the difference (one for a short text, up to six;
+a fact-check note wherever a number moved). A rewrite delivered alone is an
 unverifiable improvement claim — the acceptance judge needs the baseline
 in the same field of view (round-1 acceptance data: the user could not
 judge the rewrite without it). The claim the pair supports is "the
@@ -193,8 +163,8 @@ two words as long as the point — title, hint, button together — answers
 what is true, what can be done, what happens next (codex review
 2026-09-07 §4.1: per-string trios turn a screen into a wall of sentences).
 
-Deliver as a proposal table
-(位置 | 現行 | 建議 | 對應程式狀態 | 理由 (Rn) | 類別), where 類別 is one of:
+One or two strings: before → after in a line each, with the program state behind them. A screen or more:
+a proposal table (位置 | 現行 | 建議 | 對應程式狀態 | 理由 (Rn) | 類別). Either way each change is one of:
 - **純措辭** — same program state, same expectation of what happens next.
   Apply directly within the task's authorization and say so; the table is
   the record, not a gate (global Interaction-style rule: only a change of
@@ -290,4 +260,3 @@ guardrail — three of the five above stay unmeasurable and stay yours.
   checks + borrow ledger. Load on AI-flavor symptoms, any mode.
 - `~/.claude/references/design-axes/part-principles.md` §1 — the
   cross-medium audience rules (one named audience, only what it needs).
-  Step 1's audience table is this skill's domain form of them.

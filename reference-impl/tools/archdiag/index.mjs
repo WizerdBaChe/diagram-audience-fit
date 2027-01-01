@@ -16,7 +16,7 @@ import { buildAsserts, a11yAsserts } from './asserts.mjs';
 import { pageHtml, DEFS, EDGE } from './emit.mjs';
 import { topologyWarnings, fromViews } from './topology.mjs';
 import { layoutWarnings } from './layout.mjs';
-import { validateDeclaration, writeEnvelope, markSuperseded, checkSuperseded, clearSuperseded } from './envelope.mjs';
+import { validateDeclaration, checkOwner, writeEnvelope, markSuperseded, checkSuperseded, clearSuperseded } from './envelope.mjs';
 import { resolveAnchors, formatFailures } from './anchors.mjs';
 
 // opts.write === false: run every check and return the result, but write
@@ -75,6 +75,9 @@ export function build(opts) {
     if (anchors.failures.length) throw new Error('ANCHORS FAILED:\n- ' + formatFailures(anchors.failures));
     console.log(`anchors: ${anchors.resolved}/${anchors.total} resolved at ${archview.anchors.at.slice(0, 12)}; `
       + `${anchors.nonMachine.length} non-machine and ${anchors.untracked.length} untracked (not determinable), ${anchors.outsideRoot.length} outside root`);
+    if (anchors.unread.length)
+      console.log(`anchors WARN unread: ${anchors.unread.length} part(s) carry a number that looks like a line and was not checked: `
+        + anchors.unread.slice(0, 6).map((u) => `${u.subject} "${u.raw.slice(0, 60)}"`).join('; ') + (anchors.unread.length > 6 ? ' …' : ''));
     if (anchors.drift.length)
       console.log(`anchors WARN drift: ${anchors.drift.length} anchored file(s) changed since the pin — re-verify before trusting: ${anchors.drift.slice(0, 8).join(', ')}${anchors.drift.length > 8 ? ' …' : ''}`);
   }
@@ -85,6 +88,7 @@ export function build(opts) {
   // archview.supersedes is validated BEFORE any bytes are written (a ghost or already-superseded id throws
   // on a clean tree, not after the page and envelope landed); markSuperseded below re-checks and writes.
   if (archview && archview.supersedes) checkSuperseded({ outPath, supersedes: archview.supersedes });
+  if (archview !== false) checkOwner(outPath);
   let before = null;
   try { before = fs.readFileSync(outPath, 'utf8'); } catch { /* first build */ }
   fs.writeFileSync(outPath, html, 'utf8');
@@ -99,7 +103,7 @@ export function build(opts) {
     });
     if (envelope.reason === 'undeclared')
       console.log('archview WARN undeclared: no envelope beside', outPath,
-        '— system-hmi cannot see this view; pass archview:{covers,verifiedAt} (or archview:false for a page that is not an audit view)');
+        '— the rebuild check (m1.mjs) cannot find this page; pass archview:{covers,verifiedAt} (or archview:false for a page that is not an audit view)');
     else if (envelope.written) console.log('archview envelope', envelope.reason + ':', envelope.path);
     if (envelope.notice) console.log(envelope.notice);
     // archview.supersedes (2026-11-28): the older envelopes are written FROM this build's declaration

@@ -8,11 +8,13 @@
 // Enums derive from emit.mjs so they cannot fork from what the emitter
 // actually renders (variant-recall rule: fix the source, never enumerate).
 
-import { FILL, EDGE } from './emit.mjs';
+import { FILL, EDGE, PUSH, hasLabel } from './emit.mjs';
 import { ROLES } from './clearance.mjs';
 
 export const NODE_KINDS = [...Object.keys(FILL), 'stateT'];
 export const EDGE_TYPES = Object.keys(EDGE);
+// Optional edge.push: who sets the line going (drawn as a mark in the edge's label).
+export const PUSH_KINDS = Object.keys(PUSH);
 // How a crossing that remains is drawn (notation-precision §2): 'hop' (the
 // default since 2026-11-01, hops.mjs) or 'plain' (receipt pin for a page issued
 // before that; layout.mjs L7 names its bare crossings).
@@ -31,6 +33,8 @@ const isNonEmptyStr = (x) => isStr(x) && x.length > 0;
 function checkInit(init, vid, label, P) {
   if (!init || !isPt(init.at) || !isPt(init.to)) P(`${vid}: ${label} must be { at: [x,y], to: [x,y] }`);
 }
+
+const checkMust = (x, at, P) => { if (x.must !== undefined && !isNonEmptyStr(x.must)) P(`${at}.must: must say what goes wrong when nobody looks (a non-empty string)`); };
 
 export function validateViews(views) {
   const problems = [];
@@ -76,6 +80,10 @@ export function validateViews(views) {
       if (!isNonEmptyStr(n.ev)) P(`${vid}/${n.id}: missing ev (evidence anchor — audit discipline, no untraced element)`);
       if (n.actor !== undefined && !ACTORS.includes(n.actor))
         P(`${vid}/${n.id}.actor: unknown "${n.actor}" (known: ${ACTORS.join(', ')}; omit for a non-executor node)`);
+      checkMust(n, `${vid}/${n.id}`, P);
+      if (n.must && isNum(n.y) && n.y < 24) P(`${vid}/${n.id}.must: the tag stands above the box and needs y >= 24`);
+      if (n.seen !== undefined && n.seen !== true) P(`${vid}/${n.id}.seen: must be true or left out`);
+      if (n.seen && n.kind === 'decision') P(`${vid}/${n.id}.seen: a decision is a step, not something a person looks at`);
     }
     for (const c of containers) {
       if (!c || typeof c !== 'object') { P(`${vid}: a container entry is not an object`); continue; }
@@ -86,6 +94,7 @@ export function validateViews(views) {
       if (isNum(c.w) && c.w <= 0) P(`${vid}/${c.id}.w: must be > 0`);
       if (isNum(c.h) && c.h <= 0) P(`${vid}/${c.id}.h: must be > 0`);
       if (c.title !== undefined && !isStr(c.title)) P(`${vid}/${c.id}.title: must be a string ('' allowed for lifelines)`);
+      for (const k of ['must', 'seen']) if (c[k] !== undefined) P(`${vid}/${c.id}.${k}: drawn on nodes${k === 'must' ? ' and edges' : ''} only, not on a container`);
       if (c.role !== undefined && !ROLES.includes(c.role)) P(`${vid}/${c.id}.role: unknown "${c.role}" (known: ${ROLES.join(', ')}; omit to infer)`);
     }
     const eids = new Set();
@@ -104,6 +113,14 @@ export function validateViews(views) {
         if (!isNonEmptyStr(e.pill)) P(`${vid}/${e.id}.pill: must be a non-empty string`);
         if (!isPt(e.pillAt)) P(`${vid}/${e.id}: pill requires pillAt [x,y]`);
       }
+      if (e.push !== undefined && !PUSH_KINDS.includes(e.push)) P(`${vid}/${e.id}.push: unknown "${e.push}" (known: ${PUSH_KINDS.join(', ')}; unknown when the others are marked)`);
+      if (e.why !== undefined && (!isNonEmptyStr(e.why) || (e.push || 'human') !== 'human' || !e.pill)) P(`${vid}/${e.id}.why: a non-empty string on an edge with a pill whose pusher is a person (push 'human', or none where the caption says it)`);
+      checkMust(e, `${vid}/${e.id}`, P);
+      if (e.must && !e.pill) P(`${vid}/${e.id}.must: needs a pill to sit on`);
+      if (e.carries !== undefined && (!Array.isArray(e.carries) || !e.carries.length || !e.carries.every(isNonEmptyStr))) P(`${vid}/${e.id}.carries: must be a non-empty array of strings`);
+      else if (e.carries && !e.pill) P(`${vid}/${e.id}.carries: needs a pill (how it goes) above what goes`);
+      if (e.times !== undefined && (!Number.isInteger(e.times) || e.times < 2 || !e.pill)) P(`${vid}/${e.id}.times: must be an integer ≥ 2 on an edge with a pill`);
+      if (e.pill === undefined && hasLabel(e) && !isPt(e.pillAt)) P(`${vid}/${e.id}: ${e.push ? 'push' : 'carries'} requires pillAt [x,y]`);
       if (!isNonEmptyStr(e.ev)) P(`${vid}/${e.id}: missing ev (evidence anchor — audit discipline, no untraced element)`);
     }
     if (v.init !== undefined) checkInit(v.init, vid, 'init', P);

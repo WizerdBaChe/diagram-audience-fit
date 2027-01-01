@@ -807,3 +807,88 @@ legibility router, already-issued pages (tg-outpost included) are not redrawn.
   render-independent).
 - Node major upgrade → M1 (emission is pure text; receipts should hold — the
   check is cheap, run it rather than assuming).
+
+## Log — 2026-12-24: the outside review defects (A1–A7, C1), and the restore that did not restore
+
+- **Why**: An outside reader's reviewer reported 14 defects in the public pack (archdiag 8,
+  afgate 6). All reproduced on v1.5.0 and v1.6.0; reproducing them found one more
+  (`rev-ab` printed "restored to HEAD" and restored nothing below the git root or
+  for a non-ASCII name). Proposal and reproductions:
+  `outputs/outside-review-tool-defects-20261224/`.
+- **Changed**: `rev-ab.mjs` + new `rev-copy.mjs` (complete rewrite or exclusion;
+  folder bytes held and put back without git), new `js-scan.mjs`, `m1.mjs` (code that names archdiag is run,
+  anything else is named; no floor folder is a sentence), `anchors.mjs` (one range
+  reader, `unread`), `envelope.mjs` + `index.mjs` (`checkOwner`), `delta.mjs`
+  (container rows), `emit.mjs` + `clearance.mjs` (`data-role`), `clearance.mjs`
+  (usage, exit 2).
+- **Review before the merge** found 2 must-fix defects this round had brought in:
+  comments were stripped by a regular expression that does not know strings, so a
+  glob (`'ops/**'`) hid the only `route()` call of two builds and they left the
+  comparison without a line; and a range before a full stop (`L10-999.`) was no
+  longer checked. Running the kit on every real build then found one more: the
+  copy's envelope is a slug without the tag's underscore and stayed in the folder.
+- **Still open**: A2's hash for a non-ASCII page name waits for that reader's own lines,
+  so that envelopes they already hold keep their names; until then two such pages in
+  one folder are refused, not merged.
+- **Bytes**: a page changes only where a container declares a `role` (one attribute
+  per container, nothing drawn). 27 builds of `view-pages/diagram-authoring` rebuilt
+  with the old and the new library side by side: 1 page differs
+  (`hook-spine-audit-f2`, 2 attributes).
+
+## Log — 2027-01-01: who sets a line going, two-part labels, L18 repeated-line
+
+- **Why**: an outside map (LINE inbox 105, owner 2026-12-31: 「可能給我們的diagram kit一些標記方向」)
+  marked each line with its pusher, which our edges could not say; the same map drew 72 readable
+  lines for 41 moves. Owner 2027-01-01: 「你提到的可借跟設計都做」. Note:
+  `outputs/diagram-kit-borrow-20270101/`.
+- **Changed**: edge fields `push`, `carries`, `times` (`schema.mjs`, `delta.mjs`); `emit.mjs` `PUSH`
+  marks, `pillBox()` as the one source of a label's size (router and layout had the numbers
+  copied), legend added by the page; `layout.mjs` L18; `route.mjs`: a label with a mark or a list
+  first looks for a place that hides no turn, end or hop of its own line.
+- **Found on the first real drawing** (Chinese site overview, trial script in the note's folder):
+  (1) a tall label sat on its line's turn and hid it, hence the router tier; (2) marking all 14
+  lines read as noise, since 9 had the same pusher, hence the rule «said once in the caption,
+  only the others marked» in notation-precision §1.
+- **Calibration**: `flow-selftest.mjs` block 1b. Mutant on a copy without the new router tier: the
+  turn case FAILs (1 of 2 turns hidden). L18 fires on a doubled data line and stays quiet on its
+  four exemptions; on the 21 builds of `view-pages/diagram-authoring` it gives 0.
+- **Bytes**: those 21 builds rebuilt with the branch: 20 pages byte-identical; `mfp-audit-f3.html`
+  differs, the retired page that was left unissued on 2026-11-28 (viewer). M6 not run: a label
+  without the new fields keeps its numbers.
+- **Readers (M7)**: notation-precision §1 and §2, presentational-view R17. The public pack
+  diagram-audience-fit is not synced; that waits for the owner.
+- **visual_review**: accepted (owner, 2027-01-01, 「我覺得不錯」, on the Chinese site trial pictures).
+
+## Log — 2027-01-01 (later): must look, why a person, seen by someone; L19
+
+- **Why**: owner, after the line marks: 「總感覺可以加點“必看”之類的標記 因為資訊分為內部和外部
+  有些是為了呈現 有些是資料轉送」, and «why was it marked for a person» as an answer of its own.
+  Tried first as an overlay on two drawings of the Chinese site, then 「三種都放，先不用主動更新」.
+- **Changed**: fields `must` (node, edge), `why` (edge), `seen` (node), `push: 'unknown'`;
+  `nodeLines()` / `edgeLines()` are the one source of a box's and a label's text lines; layout L19;
+  the legend function is `markLegend`. 時 is a double ring now (a diamond is a decision).
+- **Findings of the earlier review of the same day, settled here** (12, none blocking): L18 took an
+  untitled group for a lifeline; L18 told two ways of going to merge without naming both; unknown
+  pusher read as the majority; the router's second pass could leave a big label on a box; a schema
+  message named the wrong field; R17 lacked «same pusher»; four weak test cases. Left: T4 reads only
+  `pill` (its pattern matches a whole label, so joining the list would silence it).
+- **Calibration**: `flow-selftest.mjs`. Mutants on a copy, each FAILs its own case: line ends not
+  kept in sight, hop not kept in sight, router using the old 18 px height, tag order reversed, the
+  three L19 counts raised.
+- **Non-author review before the merge** blocked the first version: the must-look tag shared its row
+  with a text element whose box spans every line under it, so any wide 不看 line failed the in-page
+  overlap check, and a long box title came within 2 px of the tag. Both reproduced in a browser
+  (4 `label-overlap`), 0 after the fix; the self-test now measures the tag against every other text
+  with the tallest fallback font. Also settled: `why` on a line the caption speaks for, marks on a
+  container (refused), a tag over the top centre of a narrow box, numbering by the label's top, a
+  case for the router's fallback.
+- **Second review** blocked once more: on a short `term` the centred text rose into the tag. Moving the
+  tag a few px again was the patch; the cause was that the tag straddled the box. It now stands on
+  the top edge, outside (a box with one needs y >= 24), so text that fits its box cannot reach it, and
+  L19 `box-too-short` names a box whose lines do not fit. Browser sweep, every kind x 6 heights x 0-2
+  lines x 2 titles (342 boxes): 11 overlaps before, 9 after, all 9 on boxes the new warning names.
+  Also: L19 `tag-on-box`, an unknown pusher never counts as overused. Left: a `seen` note with a long title
+  may run under its eye unreported (L6 does not read notes).
+- **Issued pages are not redrawn** (owner ruling above); each gets the marks at its next rebuild.
+- **visual_review**: accepted on the overlay trial (owner, 2027-01-01); the tool's own drawing of
+  the same two views: pending.

@@ -19,15 +19,16 @@
 //   * overlay PNG per changed view: old-only ink red, new-only ink blue, the
 //     rest faded grey (computed in a canvas, no alpha channel needed). An
 //     unchanged view comes out blank.
-// Every file the copies write is moved into --out; a tracked file touched in a
-// build folder aborts the run (exit 2) and is named.
+// A build is compared only when the rewrite is complete, and its folder is left as it was: rev-copy.mjs makes,
+// runs and cleans up the copies (outside review A1/A7, 2026-12-24). A build that is not compared is listed as excluded
+// with its reason; a file that changed for any other reason is named in a WARN and nothing of it is lost.
 //
 // Usage:
 //   node tools/archdiag/rev-ab.mjs --old 3 --new 4 --out <dir> [--codes L16,L17] [--no-overlay]
 //   node tools/archdiag/rev-ab.mjs --selftest
-// Exit: 0 every move explained; 1 some UNEXPLAINED; 2 harness abort / bad args /
-// selftest fail; 3 nothing measured. A build that fails at either rev is listed
-// as excluded and does not change the exit code.
+// Exit: 0 every move explained; 1 some UNEXPLAINED; 2 a page not put back / bad args /
+// selftest fail; 3 nothing measured. A build that fails at either rev, or whose
+// copy cannot be made safely, is listed as excluded and does not change the exit code.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,6 +36,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { clearanceWarnings, viewsFromHtml } from './clearance.mjs';
 import { cjkW } from './emit.mjs';
+import { prepare, holdFolder, isOwn, runCopy } from './rev-copy.mjs';
+export { forceRev, renamePage, holdFolder, putBack } from './rev-copy.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PW = path.resolve(HERE, '..', 'ui-shot', 'node_modules', 'playwright', 'index.mjs');
@@ -72,17 +75,6 @@ export function explain(oldV, newV, codes) {
   }
   return out;
 }
-// rewrite every route(x, { ... }) so its options end in `rev: R`
-export function forceRev(src, R) {
-  let n = 0;
-  const text = src.replace(/route\(([^,()]+), \{([^{}]*)\}\)/g, (m, a, o) => {
-    n++;
-    const opts = o.replace(/,?\s*rev:\s*\d+\s*/g, ' ').trim().replace(/,\s*$/, '');
-    return `route(${a}, { ${opts}, rev: ${R} })`;
-  });
-  return { text, n };
-}
-
 function selftest() {
   const box = (id, x, y) => ({ id, x, y, w: 80, h: 40 });
   const nodes = [box('A', 0, 0), box('B', 400, 0), box('C', 0, 200), box('D', 400, 200)];
@@ -97,8 +89,6 @@ function selftest() {
     ['other edge moved in a flagged view -> ripple', explain({ ...base, edges: [outside, cd] }, { ...base, edges: [straight, cd2] }, ['L16']), (r) => r.find((x) => x.edge === 'e2')?.kind === 'ripple'],
     ['move in a view with no flagged edge -> UNEXPLAINED', explain({ ...base, edges: [straight, cd] }, { ...base, edges: [straight, cd2] }, ['L16']), (r) => r.length === 1 && r[0].kind === 'UNEXPLAINED'],
     ['nothing moved -> empty', explain({ ...base, edges: [straight, cd] }, { ...base, edges: [straight, cd] }, ['L16']), (r) => r.length === 0],
-    ['forceRev replaces a pinned rev', forceRev('route(v, { grid: 8, rev: 1 });', 4), (r) => r.n === 1 && r.text === 'route(v, { grid: 8, rev: 4 });'],
-    ['forceRev appends to an unpinned call with other options', forceRev("route(views[i], { provider: 'channel', grid: 8 })", 3), (r) => r.text === "route(views[i], { provider: 'channel', grid: 8, rev: 3 })"],
     ['metrics counts one crossing', metrics({ ...base, containers: [], edges: [{ id: 'h', from: 'A', to: 'B', pts: [[0, 100], [300, 100]] }, { id: 'v', from: 'C', to: 'D', pts: [[150, 0], [150, 200]] }] }), (r) => r.crossings === 1 && r.bends === 0],
   ];
   let bad = 0;
@@ -109,7 +99,6 @@ function selftest() {
 
 // ---------- harness ----------
 function arg(name, dflt) { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : dflt; }
-const tracked = (dir) => spawnSync('git', ['-C', dir, 'status', '--porcelain', '--untracked-files=no', '--', '.'], { encoding: 'utf8' }).stdout;
 
 function plan() {
   const r = spawnSync(process.execPath, [path.join(HERE, 'm1.mjs'), '--list'], { encoding: 'utf8' });
@@ -166,49 +155,57 @@ async function main() {
   const codes = (arg('--codes', 'L16,L17')).split(',');
   if (!oldR || !newR || !outDir) { console.log('rev-ab FAIL need --old N --new N --out <dir> (see header)'); process.exit(2); }
   fs.mkdirSync(path.join(outDir, 'overlay'), { recursive: true });
-  const runs = [], excluded = [];
+  const runs = [], excluded = [], notes = [], holds = new Map();
   for (const { dir, build } of plan()) {
     const src = fs.readFileSync(path.join(dir, build), 'utf8');
     const name = build.slice(0, -'.build.mjs'.length);
     const html = {};
     for (const R of [oldR, newR]) {
-      const tag = `${TAG}${name}-r${R}`;
-      const { text, n } = forceRev(src, R);
-      if (!n) break;
-      const body = text.split(`'${name}.html'`).join(`'${tag}.html'`).split('`${STEM}.html`').join(`\`${tag}.html\``);
-      const before = tracked(dir);
-      const listing = new Set(fs.readdirSync(dir));
-      fs.writeFileSync(path.join(dir, tag + '.build.mjs'), body);
-      const r = spawnSync(process.execPath, [tag + '.build.mjs'], { cwd: dir, encoding: 'utf8' });
-      // every file the copy wrote (its own name carries the tag) moves to --out
-      // copy + unlink, not rename: a build folder may sit on another drive than --out
-      for (const f of fs.readdirSync(dir)) if (!listing.has(f) && f.includes(TAG.slice(1))) { fs.copyFileSync(path.join(dir, f), path.join(outDir, f)); fs.unlinkSync(path.join(dir, f)); }
-      if (tracked(dir) !== before) {
-        // put back only files that were clean before this build ran (never another session's edit)
-        const was = new Set(before.split('\n').filter(Boolean).map((l) => l.slice(3)));
-        const hit = tracked(dir).split('\n').filter(Boolean).map((l) => l.slice(3)).filter((f) => !was.has(f));
-        for (const f of hit) spawnSync('git', ['-C', dir, 'checkout', '--', f]);
-        console.log(`rev-ab ABORT: ${dir}/${build} at rev ${R} wrote tracked files (restored to HEAD): ${hit.join(', ')}`);
+      const tag = `${TAG}${name}-r${R}`, at = `${name} at rev ${R}`;
+      const job = prepare(src, name, R, tag);
+      if (job.none) break; // draws no routed line: nothing to compare
+      if (job.excluded) { excluded.push(`${name} (${job.excluded})`); break; }
+      const held = holdFolder(dir, holds.get(dir));
+      holds.set(dir, held);
+      const locked = [...held].filter(([rel, h]) => h.err && isOwn(rel, name, held)).map(([rel, h]) => `${rel}: ${h.err}`);
+      if (locked.length) { excluded.push(`${name} (not run, its own files could not be held first: ${locked.join(', ')})`); break; }
+      const r = runCopy({ dir, name, tag, body: job.body, outDir, held });
+      if (r.others.length) notes.push(`${at}: changed while the copy ran and left as they are (another program, or the copy?): ${r.others.join(', ')}; their bytes from before are in ${r.spare}`);
+      if (r.added.length) notes.push(`${at}: new files left in ${dir}: ${r.added.join(', ')}`);
+      if (r.bad.length || r.moveErrors.length) {
+        console.log(`rev-ab ABORT: ${dir}/${build} at rev ${R}`);
+        if (r.bad.length) console.log(`  written over and NOT put back (restore these by hand): ${r.bad.join(', ')}`);
+        if (r.moveErrors.length) console.log(`  copies left in the folder: ${r.moveErrors.join(', ')}`);
+        if (r.spare) console.log(`  what the copy wrote is kept in ${r.spare}`);
         process.exit(2);
       }
-      const h = path.join(outDir, tag + '.html');
-      if (r.status !== 0 || !fs.existsSync(h)) {
-        const why = `${r.stderr || ''}${r.stdout || ''}`.split('\n').map((l) => l.trim()).filter((l) => /error|fail/i.test(l)).pop() || '';
-        excluded.push(`${name} (rev ${R}: exit ${r.status}${why ? ' — ' + why.slice(0, 160) : ''})`);
-        break;
-      }
-      html[R] = h;
+      if (r.hit.length) notes.push(`${at}: wrote over ${r.hit.join(', ')}; put back and read again, bytes equal; what it wrote is in ${r.spare}`);
+      const real = r.hit.filter((f) => f === `${name}.html` || f === `archview-${name}.snapshot.json`);
+      const why = `${r.stderr}${r.stdout}`.split('\n').map((l) => l.trim()).filter((l) => /error|fail/i.test(l)).pop() || '';
+      const no = real.length ? `the copy wrote over the real ${real.join(', ')}; put back`
+        : r.status !== 0 ? `exit ${r.status}${why ? ' — ' + why.slice(0, 160) : ''}`
+          : !r.page ? `the copy ran but wrote no page of its own name in ${dir}: look for where it wrote` : '';
+      if (no) { excluded.push(`${name} (rev ${R}: ${no})`); break; }
+      html[R] = r.page;
     }
     if (html[oldR] && html[newR]) runs.push({ dir, name, html });
   }
-  if (!runs.length) { console.log('rev-ab: nothing measured'); process.exit(3); }
+  for (const x of notes) console.log(`rev-ab WARN ${x}`);
+  if (!runs.length) { for (const x of excluded) console.log(`  excluded: ${x}`); console.log('rev-ab: nothing measured'); process.exit(3); }
   const report = []; let unexplained = 0;
   // overlays need playwright (this machine: tools/ui-shot; elsewhere set ARCHDIAG_PLAYWRIGHT
   // to its index.mjs); without it the run measures and checks, and says overlays were skipped
   const pw = process.env.ARCHDIAG_PLAYWRIGHT || PW;
   let browser = null;
   if (!process.argv.includes('--no-overlay')) {
-    if (fs.existsSync(pw)) browser = await (await import(pathToFileURL(pw).href)).chromium.launch();
+    if (fs.existsSync(pw)) {
+      const { chromium } = await import(pathToFileURL(pw).href);
+      // the installed Chrome first: same choice and reason as hooks/_lib/page_browser.py
+      browser = await chromium.launch({ channel: 'chrome' }).catch((e) => {
+        console.error(`rev-ab: installed Chrome did not start (${String(e).split('\n')[0]}); using Playwright's bundled browser`);
+        return chromium.launch();
+      });
+    }
     else console.log(`rev-ab: overlays skipped — playwright not found at ${pw} (set ARCHDIAG_PLAYWRIGHT, or pass --no-overlay)`);
   }
   for (const { name, html } of runs) {
@@ -228,7 +225,7 @@ async function main() {
     }
   }
   if (browser) await browser.close();
-  fs.writeFileSync(path.join(outDir, 'rev-ab.json'), JSON.stringify({ old: oldR, new: newR, codes, excluded, report }, null, 1));
+  fs.writeFileSync(path.join(outDir, 'rev-ab.json'), JSON.stringify({ old: oldR, new: newR, codes, excluded, notes, report }, null, 1));
   const sum = (k, f) => report.reduce((s, r) => s + f(r[k]), 0);
   const w = (m) => Object.values(m.warn).reduce((a, b) => a + b, 0);
   const changed = report.filter((r) => r.moves.length);
@@ -236,8 +233,9 @@ async function main() {
   for (const k of ['crossings', 'length', 'bends']) console.log(`  ${k}: ${sum('old', (m) => m[k])} -> ${sum('new', (m) => m[k])}`);
   console.log(`  warnings: ${sum('old', w)} -> ${sum('new', w)}`);
   for (const r of changed) for (const m of r.moves) console.log(`  ${r.page}/${r.view} ${m.edge}: ${m.kind}`);
-  for (const x of excluded) console.log(`  excluded (build fails): ${x}`);
+  for (const x of excluded) console.log(`  excluded: ${x}`);
   console.log(`rev-ab: UNEXPLAINED ${unexplained}; report ${path.join(outDir, 'rev-ab.json')}`);
   process.exit(unexplained ? 1 : 0);
 }
-await main();
+// importable: the A/B run starts only when this file is the program
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) await main();

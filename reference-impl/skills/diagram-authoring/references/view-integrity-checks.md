@@ -4,15 +4,15 @@ Sibling of `representation-models.md`: that file picks WHICH view answers the
 question; this file decides whether a chosen view is SOUND — internally
 complete, and consistent with the other views of the same design. Selection
 there, soundness here; neither file duplicates the other. Rendering precision
-and carriers (SVG/HTML/PPTX syntax-level rules) belong to the
-`diagram-authoring` skill, never to this file.
+and carriers (SVG/HTML/PPTX syntax-level rules) belong to the siblings
+`notation-precision.md` and `carrier-playbook.md`, never to this file.
 
 Three moments load this file, with different consequences per defect:
 
 | Moment | Consumer | A defect becomes |
 |---|---|---|
-| Design (製作時) | product-design-thinking Verification gate (`document-ladder.md` §3) | BLOCK when it is a model defect admitting no correct implementation (SKILL.md gate c); otherwise should-fix / user-ruling-required |
-| Audit (體檢) | code-review-deep-checklist Mode B view audit (`project-review.md`) | `review.arch.view-*` finding in findings.json |
+| Design (製作時), heavy set only | product-design-thinking Verification gate (`../../product-design-thinking/references/document-ladder.md` §3) | BLOCK when it is a model defect admitting no correct implementation (its §0 c); otherwise should-fix / user-ruling-required |
+| Audit (體檢) | code-review-deep-checklist Mode B view audit (`project-review.md`) | `review.arch.view-*` finding in the report |
 | Drawing (繪製) | diagram-authoring Step 2 (structural model before rendering) | gap-report row — rendering may proceed only with the hole visible, never smoothed over |
 
 Principle shared by all three: **the structural text model (state table,
@@ -114,7 +114,8 @@ elements must keep across views. Operationalized as four checks on the SET:
 3. **Refinement consistency**: child views reconcile to parent boundaries
    (§1 block check); a PSM-level view never contradicts the PIM-level view
    it refines — a contradiction is a Verification-gate BLOCK, not a note.
-4. **Coverage vs the tier's required view set**（架構完整性）: every member
+4. **Coverage vs the tier's required view set**（架構完整性; audits and the heavy
+   set only, a light round has no required set): every member
    of the tier's default view set (`representation-models.md`) exists, and
    every lifecycle entity / critical path has its view. A missing member is
    a view gap, not a rendering backlog item.
@@ -128,15 +129,22 @@ Minimum fields (record type registered in `ops/rules-usage-dict.md` §7):
 |---|---|
 | `view` | which view/diagram the row belongs to |
 | `element` | node / edge / state / cell affected (glossary name) |
-| `defect` | `integrity` (a §1 check failed) · `correspondence` (a §2 check failed) · `view-missing` (§2.4) · `data-gap` (source data cannot answer what the view requires) · `reality-gap` (the environment and the drawing disagree: the environment has it and the source and drawing do not, or a drawn flow is not observed by a tracer run) · `design-gap` (the ideal drawn from requirements has a role, boundary or owner the actual lacks or gets wrong; diagram-authoring references/audit-ideal-first.md «Ideal first, then compare»; only a difference adjudicated fix-system; the row's `disposition` column holds fix-system / fix-ideal / user with a one-line reason) |
-| `severity` | consumer's own scale (BLOCK/should-fix/… at design; findings.json levels at audit; open/assumed at drawing) |
+| `defect` | `integrity` (a §1 check failed) · `correspondence` (a §2 check failed) · `view-missing` (§2.4) · `data-gap` (source data cannot answer what the view requires) · `reality-gap` (the environment and the drawing disagree: the environment has it and the source and drawing do not, or a drawn flow is not observed by a tracer run) · `design-gap` (the ideal drawn from requirements has a role, boundary or owner the actual lacks or gets wrong; diagram-authoring references/audit-ideal-first.md «Ideal first, then compare»; only a difference adjudicated fix-system) |
+| `reflexion` | ideal-vs-actual rows: `convergence` (both have it) · `divergence` (the actual has it and the ideal does not, or both have it and do it differently) · `absence` (the ideal has it and the actual does not) |
+| `disposition` | every `divergence`, `absence` and sweep-only row of a three-picture comparison: `fix-system` · `fix-ideal` (the actual stays as it is) · `user`, each with a one-line reason; when each applies: diagram-authoring references/audit-ideal-first.md. A `convergence` row carries none |
+| `severity` | consumer's own scale (BLOCK/should-fix/… at design; the review skill's severity levels at audit; open/assumed at drawing) |
 | `basis` | `user-data` · `code` · `env-grep` · `tracer` · `ideal` (a diff against the requirements-only ideal drawing) · `assumed` — what the row's judgment rests on (`tracer` = an observed flow, ranks above `env-grep`; see «Tracer evidence» below) |
-| `reviewer` | audit drawings only: who checked the gap table — never the session that drew it alone (diagram-authoring Step 5) |
+| `reviewer` | audit drawings and three-picture comparisons: who checked the gap table — never the session that drew it alone (diagram-authoring Step 5) |
 | `verifier` | per row: `builder-verified` (the builder re-read the anchor sentence by sentence) · `reviewer-verified` · `located` (anchor found, content not re-read — an inventory or subagent claim) · `refuted` (re-read and rejected; the row moves to a not-adopted list with the reason). A row's weight for routing and checks is read from this field, never from `severity` alone |
 
 The reviewer's return carries `unsigned: [row ids or claims]` — what it was
 asked to cover and did not check. `unsigned: none` is written explicitly; a
 missing list reads as "everything unsigned".
+
+A table with ideal-vs-actual rows closes with one count line: rows per
+`reflexion` class, rows per `disposition`, rows found only through the ideal,
+rows found only through the environment sweep. It shows what each picture
+earned.
 
 `data-gap` is the class that makes this instrument useful on real systems —
 reconstructing a full product architecture (e.g. a CPO 共封裝光學 stack) from
@@ -234,4 +242,5 @@ request: design-time integrity categories — 架構完整性 / 邏輯自洽 / �
 (iso.org std 74393); state×event completeness and decision-table coverage
 are classical FSM / decision-table practice. Review-when: if a consumer
 starts needing per-notation SYNTAX or layout rules here — that detail
-belongs to `diagram-authoring/references/`, not this file.
+belongs to `notation-precision.md`, not this file. Moved here from
+product-design-thinking 2026-12-29 (user ruling).

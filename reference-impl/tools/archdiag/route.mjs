@@ -70,7 +70,7 @@
 // point normalization are vendored verbatim. Corridor scanning, crossing
 // budget, pill placement, and B-1 output are archdiag-native.
 
-import { cjkW, textLayout } from './emit.mjs';
+import { cjkW, textLayout, hasLabel, pillHead, pillBox, isBig, nodeLines, tagRect, eyeRect } from './emit.mjs';
 import { clearanceWarnings, archdiagTitleBox } from './clearance.mjs';
 import {
   segmentIntersectsRect,
@@ -268,16 +268,26 @@ function estimateTextRects(view) {
     const left = (w) => (t.anchor === 'middle' ? t.x - w / 2 : t.x);
     const tw = cjkW(n.t, t.titleSize);
     add(left(tw), t.titleY - 13, tw, 16);
-    (n.l || []).forEach((ln, i) => {
+    nodeLines(n).forEach((ln, i) => {
       const lw = cjkW(ln, 11);
       add(left(lw), t.subY[i] - 11, lw, 14);
     });
+    if (n.must) out.push(tagRect(n));
+    if (n.seen) out.push(eyeRect(n));
     if (n.ov) { const bw = cjkW('未驗收', 11); add(n.x + n.w - 8 - bw, n.y + n.h - 19, bw, 14); }
   }
   for (const c of view.containers || []) {
     if (c.title) add(c.x + 14, c.y + 10, cjkW(c.title, 12), 15);
   }
   return out;
+}
+
+// Does a label at `rect` hide a turn of its own line, the line's ends (the arrowhead at
+// the far one), or a place where another line crosses it?
+function hidesWay(rect, pts, others) {
+  const over = ([x, y], pad) => x > rect.x - pad && x < rect.x + rect.width + pad && y > rect.y - pad && y < rect.y + rect.height + pad;
+  if (pts.slice(1, -1).some((q) => over(q, 2)) || over(pts[0], 2) || over(pts.at(-1), 12)) return true;
+  return segs(pts).some((s) => others.some((t) => { const at = segsCross(s, t); return at && over(at, 7); }));
 }
 
 // ---------- the default provider: channel router ----------
@@ -618,9 +628,9 @@ function channelRouter(view, opts = {}) {
   const pillAt = new Map();
   const pillJobs = [];
   for (const p of plan) {
-    if (!p.e.pill || !routed.has(p.e.id)) continue;
+    if (!hasLabel(p.e) || !routed.has(p.e.id)) continue;
     const pts = routed.get(p.e.id).pts;
-    const w = Math.ceil(cjkW(p.e.pill, 11)) + 12;
+    const { w, h, dy } = pillBox(p.e);
     const candidates = [];
     const ss = segs(pts).map((s, i) => ({ s, i, len: Math.abs(s[1][0] - s[0][0]) + Math.abs(s[1][1] - s[0][1]) }))
       .sort((a, b) => b.len - a.len || a.i - b.i);
@@ -635,26 +645,33 @@ function channelRouter(view, opts = {}) {
       }
     }
     let placed = null;
-    // tiers: 'foreign' = clear of nodes other than the edge's endpoints,
+    // A label with a mark or a list is big enough to hide a turn of its own line, the
+    // arrowhead, or a line hop: the reader then loses the way (Chinese site overview,
+    // 2027-01-01). Such a label first looks for a place that leaves all of them in
+    // sight; a pill-only label keeps its old search, so issued pages keep their bytes.
+    const big = isBig(p.e);
+    const hides = (rect) => big && hidesWay(rect, pts, [...routed].filter(([k]) => k !== p.e.id).flatMap(([, r]) => segs(r.pts)));
+    // tiers: 'way' = 'foreign' plus the line's own way in sight (big labels only), 'foreign' = clear of nodes other than the edge's endpoints,
     // 'none' = text and pills only
-    for (const tier of ['foreign', 'none']) {
+    for (const tier of big ? ['way', 'foreign', 'none'] : ['foreign', 'none']) {
       for (const c of candidates) {
         const px = Math.round(c[0]), py = Math.round(c[1]);
-        const rect = { x: px - w / 2, y: py - 9, width: w, height: 18 };
-        if (rect.x < 4 || rect.x + w > vbW - 4 || rect.y < 4 || rect.y + 18 > vbH - 4) continue;
+        const rect = { x: px - w / 2, y: py - dy, width: w, height: h };
+        if (rect.x < 4 || rect.x + w > vbW - 4 || rect.y < 4 || rect.y + h > vbH - 4) continue;
         if (placedPills.some((q) => rectsOverlap(rect, q, PAD))) continue;
         if (textRects.some((q) => rectsOverlap(rect, q, PAD))) continue;
-        if (tier === 'foreign' && nodeRects.some((q) => q.id !== p.e.from && q.id !== p.e.to && rectsOverlap(rect, q, 0))) continue;
+        if (tier === 'way' && hides(rect)) continue;
+        if (tier !== 'none' && nodeRects.some((q) => q.id !== p.e.from && q.id !== p.e.to && rectsOverlap(rect, q, 0))) continue;
         placed = [px, py]; placedPills.push(rect); break;
       }
       if (placed) break;
     }
     if (!placed) {
-      D('pill-unplaced', { view: view.id, edge: p.e.id }, { pill: p.e.pill, tried: candidates.length },
+      D('pill-unplaced', { view: view.id, edge: p.e.id }, { pill: pillHead(p.e) || p.e.push || p.e.carries[0], tried: candidates.length },
       ['hand-author pillAt for ' + p.e.id, 'shorten the pill text']);
     } else {
       pillAt.set(p.e.id, placed);
-      pillJobs.push({ id: p.e.id, w, candidates, rect: placedPills.at(-1) });
+      pillJobs.push({ id: p.e.id, w, h, dy, big, hides, candidates, rect: placedPills.at(-1) });
     }
   }
 
@@ -669,20 +686,25 @@ function channelRouter(view, opts = {}) {
     const foreignSegs = (id) => [...routed.entries()].filter(([k]) => k !== id).flatMap(([, r]) => segs(r.pts));
     const onForeign = (rect, id) => rev >= 3 && foreignSegs(id).some(([a, b]) => segmentIntersectsRect({ start: a, end: b }, rect, 0));
     for (const job of pillJobs) {
-      if (!nodeRects.some((q) => rectsOverlap(job.rect, q, 0)) && !onForeign(job.rect, job.id)) continue;
+      const onBox = nodeRects.some((q) => rectsOverlap(job.rect, q, 0));
+      if (!onBox && !onForeign(job.rect, job.id)) continue;
       const others = placedPills.filter((q) => q !== job.rect);
-      for (const c of job.candidates) {
+      // a big label first asks for a place that hides nothing of its own line; failing that,
+      // off every box is still better than on one
+      let moved = false;
+      for (const c of [...job.candidates.map((c) => [...c, true]), ...(job.big && onBox ? job.candidates.map((c) => [...c, false]) : [])]) {
+        if (moved) break;
         const px = Math.round(c[0]), py = Math.round(c[1]);
-        const rect = { x: px - job.w / 2, y: py - 9, width: job.w, height: 18 };
-        if (rect.x < 4 || rect.x + job.w > vbW - 4 || rect.y < 4 || rect.y + 18 > vbH - 4) continue;
+        const rect = { x: px - job.w / 2, y: py - job.dy, width: job.w, height: job.h };
+        if (rect.x < 4 || rect.x + job.w > vbW - 4 || rect.y < 4 || rect.y + job.h > vbH - 4) continue;
         if (others.some((q) => rectsOverlap(rect, q, PAD))) continue;
         if (textRects.some((q) => rectsOverlap(rect, q, PAD))) continue;
         if (nodeRects.some((q) => rectsOverlap(rect, q, 0))) continue;
-        if (onForeign(rect, job.id)) continue;
+        if (onForeign(rect, job.id) || (c.at(-1) && job.hides(rect))) continue;
         placedPills[placedPills.indexOf(job.rect)] = rect;
         job.rect = rect;
         pillAt.set(job.id, [px, py]);
-        break;
+        moved = true;
       }
     }
   }
@@ -719,7 +741,7 @@ export function applyRoutes(view, result) {
       const r = byId[e.id];
       if (!r || !r.pts) return e;
       const out = { ...e, pts: r.pts };
-      if (e.pill) {
+      if (hasLabel(e)) {
         if (r.pillAt) out.pillAt = r.pillAt;
       }
       return out;

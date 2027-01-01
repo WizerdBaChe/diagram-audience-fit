@@ -63,6 +63,7 @@ export function nodeRows() {
     title: contrast(TEXT.title, OVL.fill), sub: contrast(TEXT.badge, OVL.fill) });
   rows.push({ role: 'pill', meaning: 'edge label', fill: SURFACE.pill, stroke: SURFACE.pillStroke, title: contrast(TEXT.sub, SURFACE.pill), sub: null });
   rows.push({ role: 'container', meaning: 'composite boundary / lifeline', fill: SURFACE.container, stroke: SURFACE.containerStroke, title: contrast(TEXT.container, SURFACE.container), sub: null });
+  rows.push({ role: 'must (tag)', meaning: 'must look: white on dark, the only filled dark shape', fill: TEXT.title, stroke: TEXT.title, title: contrast(SURFACE.page, TEXT.title), sub: null });
   return rows;
 }
 export function edgeRows() {

@@ -388,7 +388,7 @@ export function viewsFromHtml(html, cjkW) {
       edges.push({ id: attr(t[0], 'data-edge'), from: attr(t[0], 'data-from'), to: attr(t[0], 'data-to'), pts });
     }
     for (const t of svg.matchAll(/<rect[^>]*class="comp"[^>]*>(?:\s*<text[^>]*>([^<]*)<\/text>)?/g)) {
-      const c = { id: attr(t[0], 'data-id'), x: +attr(t[0], 'data-x'), y: +attr(t[0], 'data-y'), w: +attr(t[0], 'data-w'), h: +attr(t[0], 'data-h'), title: t[1] || '' };
+      const c = { id: attr(t[0], 'data-id'), x: +attr(t[0], 'data-x'), y: +attr(t[0], 'data-y'), w: +attr(t[0], 'data-w'), h: +attr(t[0], 'data-h'), title: t[1] || '', role: attr(t[0], 'data-role') || undefined };
       if (c.title) c.titleBox = archdiagTitleBox(c, cjkW(c.title, 12));
       containers.push(c);
     }
@@ -404,7 +404,7 @@ export function viewsFromHtml(html, cjkW) {
   return views;
 }
 
-function selftest() {
+async function selftest() {
   const cases = [];
   const C = (id, x, y, w, h, extra = {}) => ({ id, x, y, w, h, title: id, ...extra });
   const N = (id, x, y, w = 80, h = 40) => ({ id, x, y, w, h });
@@ -529,6 +529,18 @@ function selftest() {
   run('L16 quiet on a sequence self-message', 'L16', { id: 'q', containers: [C('LA', 0, 0, 10, 400, { title: '' }), C('LB', 200, 0, 10, 400, { title: '' })],
     nodes: [N('A', 0, 0, 10, 400), N('B', 200, 0, 10, 400)],
     edges: [{ id: 'x', from: 'B', to: 'B', pts: [[210, 100], [250, 100], [250, 130], [210, 130]] }] }, false);
+  // a declared role survives the page (outside review A5): what the build warned and what the page CLI warns must agree
+  const { pageHtml, cjkW } = await import('./emit.mjs');
+  for (const role of ['lane', undefined]) {
+    const v = { id: 'p', title: 'p', subtitle: 's', declared: ['d'], vb: [720, 480],
+      containers: [['L0', 16], ['L1', 256], ['L2', 496]].map(([id, x]) => ({ id, x, y: 16, w: 208, h: 432, title: id, role })),
+      nodes: [{ id: 'A', kind: 'proc', x: 40, y: 200, w: 160, h: 48, t: 'A' }, { id: 'B', kind: 'proc', x: 520, y: 200, w: 160, h: 48, t: 'B' }],
+      edges: [{ id: 'e', type: 'trans', from: 'A', to: 'B', pts: [[200, 224], [520, 224]] }] };
+    const page = pageHtml({ doc: { title: 't', h1: 'h', legendbar: '', footerNote: '', pageClass: 'diagram' }, views: [v], sections: [] }), back = viewsFromHtml(page, cjkW)[0];
+    const w = (x) => clearanceWarnings(x).map((q) => q.code).join() || 'none';
+    cases.push([`role ${role}: read back from the page as declared, same warnings`, back.containers.every((c) => c.role === role)
+      && w(back) === w(v) && /data-role/.test(page) === !!role, `${back.containers[0].role}; build ${w(v)}, page ${w(back)}`]);
+  }
   // roles
   const r = inferRoles(lanes.containers);
   cases.push(['roles: tiled columns are lanes', r.get('L1') === 'lane:col', r.get('L1')]);
@@ -544,7 +556,8 @@ function selftest() {
 import { fileURLToPath } from 'node:url';
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
-  if (args.includes('--selftest')) process.exit(selftest());
+  if (args.includes('--selftest')) process.exit(await selftest());
+  if (!args.length) { console.error('usage: node clearance.mjs <page.html ...> | --selftest'); process.exit(2); }
   const fs = await import('node:fs');
   const { cjkW } = await import('./emit.mjs');
   let code = 0;

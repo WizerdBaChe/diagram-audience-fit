@@ -107,7 +107,9 @@ Build through `~/.claude/tools/archdiag/`:
 
 Reference builds: `view-pages/diagram-authoring/monitoring-audit-f1.build.mjs`
 (routed — current pattern, frozen source reads); `dit-audit-f1.build.mjs`
-(hand-routed pts, frozen receipts). mfp-audit-f3 is retired (M1 skips its
+(hand-routed pts, frozen receipts; in the DIT repository's `docs/architecture/`
+since 2026-12-24, the pattern for a public repo: library found through the home
+folder, envelope ignored by git because it holds local paths). mfp-audit-f3 is retired (M1 skips its
 build) but stays in place as the public pack's worked example; prism-audit-f2
 moved to `archive/2026-11-18-diagram-cleanup/`.
 

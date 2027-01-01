@@ -7,10 +7,10 @@
 
 import { hopPlan, hopPath, hopEdges, bareCrossings, HOP_R } from './hops.mjs';
 import { buildAsserts } from './asserts.mjs';
-import { validateViews } from './schema.mjs';
+import { validateViews, NODE_KINDS } from './schema.mjs';
 import { layoutWarnings } from './layout.mjs';
 import { inPageScript } from './selfcheck.mjs';
-import { viewSvg, pageHtml } from './emit.mjs';
+import { viewSvg, pageHtml, pillBox, PUSH, tagRect, mustOrder } from './emit.mjs';
 import { route, applyRoutes } from './route.mjs';
 
 let failed = 0;
@@ -33,6 +33,113 @@ const crossEdges = [edge('A', 'a1', 'a2', [[88, 200], [312, 200]]), edge('B', 'b
   const p = hopPlan(view(crossNodes, crossEdges, { crossingStyle: 'hop', declaredCrossings: 1 }));
   ok('hop: crossing in a hop view -> one hop on A at x=200', p.hops.get('A')?.get(1)?.join() === '200' && !p.hops.has('B'), [...p.hops]);
   ok('hop: no problems when there is room', p.problems.length === 0, p.problems);
+}
+// 1b. edge labels: who sets the line going, how, what (2027-01-01, inbox 105)
+{
+  const two = [node('p', 'proc', 24, 184, 64, 48), node('q', 'store', 312, 184, 64, 48)];
+  const e = (id, extra = {}, y = 208) => edge(id, 'p', 'q', [[88, y], [312, y]], { type: 'data', ...extra });
+  const svg = (x) => viewSvg(view(two, [x]));
+  const old = svg(e('e', { pill: '寫入', pillAt: [200, 208] }));
+  ok('label: a pill-only edge keeps its bytes', old.includes('<rect class="pillbg" x="183" y="199" width="34" height="18" rx="9"') && old.includes('<text class="lbl" x="200" y="212" font-size="11" fill="#334155" text-anchor="middle">寫入</text>') && !/data-push|tspan|must/.test(old), old);
+  for (const k of Object.keys(PUSH)) {
+    const s = svg(e('e', { pill: '寫入', push: k, pillAt: [200, 208] }));
+    ok(`label: push ${k} -> its letter and data-push`, s.includes(`data-push="${k}"`) && s.includes(`>${PUSH[k].glyph}</text>`), s);
+  }
+  const full = { pill: '寫入', times: 5, carries: ['吃了什麼', '明天的吃法'], push: 'ai', pillAt: [200, 208] };
+  const s = svg(e('e', full)), b = pillBox(full);
+  ok('label: how is bold with ×5, what goes is listed under it', /font-weight="700">寫入 ×5<\/tspan><tspan[^>]*>吃了什麼<\/tspan><tspan[^>]*>明天的吃法/.test(s), s);
+  ok('label: the drawn box is pillBox', s.includes(`x="${200 - b.w / 2}" y="${208 - b.dy}" width="${b.w}" height="${b.h}"`) && b.h === 54, b);
+  const raw = view(two, [{ id: 'e', type: 'data', from: 'p', to: 'q', ev: 'selftest', ...full, pillAt: undefined }]);
+  const placed = applyRoutes(raw, route(raw, { grid: 8 })).edges[0];
+  ok('label: the router places a tall label clear of both boxes', placed.pillAt && Math.abs(placed.pillAt[0] - 200) + b.w / 2 <= 112, placed);
+  // the tall label's own height counts: text just above the line leaves room for an 18px pill only
+  const low = view([...two, node('n', 'note', 120, 168, 160, 24, { t: '一行字一行字一行字一行' })], [{ id: 'e', type: 'data', from: 'p', to: 'q', ev: 'selftest', ...full }]);
+  const lowAt = applyRoutes(low, route(low, { grid: 8 })).edges[0].pillAt;
+  ok('label: the router measures the tall label by its real height', lowAt && lowAt[1] - b.h / 2 >= 187, lowAt);
+  // a line with a turn: the place the old search takes first (the middle of the longest run) would hide the turn
+  const ell = (extra) => { const v = view([node('p', 'proc', 24, 104, 64, 48), node('q', 'store', 232, 152, 64, 48)], [{ id: 'e', type: 'data', from: 'p', to: 'q', fromSide: 'right', toSide: 'left', ev: 'selftest', ...extra }]);
+    const r = applyRoutes(v, route(v, { grid: 8 })).edges[0]; const k = pillBox(r), x = r.pillAt[0] - k.w / 2, y = r.pillAt[1] - k.dy;
+    return { turns: r.pts.length - 2, hid: r.pts.slice(1, -1).filter(([a, c]) => a > x && a < x + k.w && c > y && c < y + k.h).length }; };
+  const el = ell({ pill: '發布', carries: ['程式、字型'], push: 'human' });
+  ok('label: a big label leaves every turn of its line in sight', el.turns === 2 && el.hid === 0, el);
+  // the line's far end and a crossing stay in sight too
+  const X = (extra, nodes, edges) => { const v = view(nodes, edges(extra), { declaredCrossings: 1 }); const es = applyRoutes(v, route(v, { grid: 8 })).edges, q = es[0], k = pillBox(q); return { f: es[1]?.pts?.length, at: q.pillAt, l: q.pillAt[0] - k.w / 2, r: q.pillAt[0] + k.w / 2, t: q.pillAt[1] - k.dy, b: q.pillAt[1] + k.h - k.dy }; };
+  const one = (x) => [{ id: 'e', type: 'data', from: 'p', to: 'q', ev: 'selftest', ...x }];
+  const near = X({ pill: '寫入', push: 'ai' }, [node('p', 'proc', 24, 184, 64, 48), node('q', 'store', 168, 184, 64, 48)], one);
+  ok('label: the arrowhead stays in sight', near.r <= 168 - 12 || near.b <= 208 - 12 || near.t >= 208 + 12, near);
+  const cross = X({ pill: '寫入', push: 'ai' }, [node('p', 'proc', 24, 184, 64, 48), node('q', 'store', 312, 184, 64, 48), node('a', 'proc', 168, 40, 64, 48), node('b', 'proc', 168, 328, 64, 48)],
+    (x) => [...one(x), { id: 'f', type: 'data', from: 'a', to: 'b', fromSide: 'bottom', toSide: 'top', ev: 'selftest' }]);
+  ok('label: a crossing and its hop stay in sight', cross.f === 2 && (cross.r <= 200 - HOP_R || cross.l >= 200 + HOP_R || cross.b <= 208 - HOP_R || cross.t >= 208), cross);
+  // no place shows the whole way in so short a gap: the label still leaves both boxes (the second pass's fallback)
+  const tightN = [node('p', 'proc', 24, 104, 64, 48), node('q', 'store', 152, 152, 64, 48)];
+  const tight = X({ pill: '發布', push: 'human', carries: ['程式、字型'] }, tightN, (x) => [{ ...one(x)[0], fromSide: 'right', toSide: 'left' }]);
+  ok('label: with no good place a big label still leaves the boxes', !tightN.some((n) => tight.l < n.x + n.w && tight.r > n.x && tight.t < n.y + n.h && tight.b > n.y), tight);
+  const bare = view(two, [{ id: 'e', type: 'data', from: 'p', to: 'q', ev: 'selftest', push: 'clock' }]);
+  ok('label: a mark without words is placed too', Array.isArray(applyRoutes(bare, route(bare, { grid: 8 })).edges[0].pillAt), '');
+  const bad = (x) => validateViews([view(two, [e('e', x)])]).join('|');
+  ok('schema: unknown push named', /push: unknown "robot"/.test(bad({ push: 'robot', pillAt: [200, 208] })), '');
+  ok('schema: carries without a pill named', /carries: needs a pill/.test(bad({ carries: ['a'], pillAt: [200, 208] })), '');
+  ok('schema: times 1 named', /times: must be/.test(bad({ pill: 'a', times: 1, pillAt: [200, 208] })), '');
+  ok('schema: push without pillAt named', /push requires pillAt/.test(bad({ push: 'ai' })), bad({ push: 'ai' }));
+  ok('schema: a full label passes', bad(full) === '', bad(full));
+  const L18 = (es, extra = {}) => layoutWarnings([view(two, es, extra)]).warnings.filter((w) => w.code === 'L18');
+  ok('layout L18: two same moves -> one WARN naming both', L18([e('a', {}, 200), e('b', {}, 216)]).length === 1 && /a, b/.test(L18([e('a', {}, 200), e('b', {}, 216)])[0].message), L18([e('a', {}, 200), e('b', {}, 216)]));
+  ok('layout L18: different pushers -> silent', L18([e('a', { push: 'ai', pillAt: [200, 200] }, 200), e('b', { push: 'clock', pillAt: [200, 216] }, 216)]).length === 0, '');
+  ok('layout L18: two transitions -> silent', L18([e('a', { type: 'trans' }, 200), e('b', { type: 'trans' }, 216)]).length === 0, '');
+  ok('layout L18: there and back -> silent', L18([e('a', {}, 200), edge('b', 'q', 'p', [[312, 216], [88, 216]], { type: 'data' })]).length === 0, '');
+  ok('layout L18: messages between lifelines -> silent', L18([e('a', {}, 200), e('b', {}, 216)], { containers: [{ id: 'l', x: 0, y: 0, w: 8, h: 400, title: '', role: 'lifeline' }] }).length === 0, '');
+  ok('layout L18: an untitled group is no lifeline -> still one WARN', L18([e('a', {}, 200), e('b', {}, 216)], { containers: [{ id: 'g', x: 0, y: 0, w: 400, h: 400 }] }).length === 1, '');
+  // must look / why a person / seen by someone (2027-01-01)
+  const hum = { pill: '不一樣', push: 'human', why: '要人判斷', must: '錯的會<上線', pillAt: [200, 208] };
+  const ms = svg(e('e', hum)), mb = pillBox(hum);
+  ok('must: a line prints why, what goes wrong (escaped) and its tag', /要人判斷<\/tspan><tspan[^>]*>不看：錯的會&lt;上線<\/tspan>/.test(ms) && ms.includes('>必看 1</text>') && mb.h === 60, ms);
+  const nodesM = [node('p', 'proc', 24, 184, 128, 64, { must: '漏掉' }), node('q', 'store', 248, 40, 128, 64, { must: '錯', seen: true })];
+  const mv = view(nodesM, [edge('e', 'p', 'q', [[152, 216], [312, 216], [312, 104]], { type: 'data' })]), mp = viewSvg(mv);
+  ok('must: tags are numbered from the top', /data-id="p".*必看 2/.test(mp) && /data-id="q".*必看 1/.test(mp), mp);
+  ok('must: the node gets a dark outline, others keep theirs', /data-id="p".*stroke="#0f172a" stroke-width="2.4"/.test(mp) && !/stroke-width="2.4"/.test(svg(e('e'))), '');
+  ok('seen: one eye, on the marked node only', (mp.match(/class="eye"/g) || []).length === 1 && /data-id="q".*class="eye"/.test(mp), '');
+  ok('schema: a full must/why/seen view passes', validateViews([mv]).length === 0 && bad(hum) === '', [validateViews([mv]), bad(hum)]);
+  for (const [name, x, re] of [['why without a person', { pill: 'a', push: 'ai', why: 'b', pillAt: [200, 208] }, /why: a non-empty/], ['an empty must', { ...hum, must: '' }, /must: must say/], ['must without a pill', { must: 'x', push: 'ai', pillAt: [200, 208] }, /must: needs a pill/]])
+    ok(`schema: ${name} named`, re.test(bad(x)), bad(x));
+  const one1 = (n) => validateViews([view([n], [])]).join();
+  ok('schema: seen on a decision and a tag above the frame named', /seen: a decision/.test(one1(node('d', 'decision', 24, 24, 96, 64, { seen: true }))) && /must: the tag stands/.test(one1(node('d', 'proc', 24, 16, 96, 64, { must: 'x' }))), '');
+  // the tag's words against every other text of the drawing, boxes estimated with the tallest fallback font
+  // (1.455 em, M6): the in-page check compares whole text elements, so a tag beside a wide line below it counts
+  const clash = (v) => { const T = [...viewSvg(v).matchAll(/<text class="lbl"([^>]*)>(.*?)<\/text>/g)].map(([, a, body]) => {
+      const at = (s, k) => +(s.match(new RegExp(` ${k}="([-\\d.]+)"`)) || [])[1], size = at(a, 'font-size'), mid = /middle/.test(a);
+      const rows = body.includes('<tspan') ? [...body.matchAll(/<tspan([^>]*)>(.*?)<\/tspan>/g)].map((m) => [at(m[1], 'x'), at(m[1], 'y'), m[2]]) : [[at(a, 'x'), at(a, 'y'), body]];
+      const B = rows.map(([x, y, t]) => { const w = [...t].reduce((s, c) => s + (c.charCodeAt(0) > 255 ? size : size * 0.55), 0); return [mid ? x - w / 2 : x, y - size * 1.13, mid ? x + w / 2 : x + w, y + size * 0.325]; });
+      return { t: body, b: [Math.min(...B.map((b) => b[0])), Math.min(...B.map((b) => b[1])), Math.max(...B.map((b) => b[2])), Math.max(...B.map((b) => b[3]))] }; });
+    return T.filter((t) => /^必看/.test(t.t)).flatMap((t) => T.filter((u) => u !== t && u.b[0] < t.b[2] + 2 && u.b[2] + 2 > t.b[0] && u.b[1] < t.b[3] + 2 && u.b[3] + 2 > t.b[1]).map((u) => `${t.t} / ${u.t}`)); };
+  ok('must: a wide line under the tag does not reach it', clash(view(two, [e('e', { ...hum, pillAt: [200, 80], must: '錯的拼音會跟著卡片一起上線，學的人會學錯' })])).join() === '', clash(view(two, [e('e', { ...hum, pillAt: [200, 80], must: '錯的拼音會跟著卡片一起上線，學的人會學錯' })])));
+  for (const k of NODE_KINDS) { // every kind, height and number of lines: where the text fits its box the tag is clear; where it does not, L19 says so
+    const bad2 = []; let fits = 0, short = 0;
+    for (const h of [32, 48, 64, 80, 96]) for (const l of [[], ['一句說明'], ['一句說明', '第二句']]) {
+      const v = view([node('m', k, 24, 40, 192, h, { t: '標題很長很長', l, must: '漏掉' })], []), tall = layoutWarnings([v]).warnings.some((w) => /box-too-short/.test(w.message));
+      tall ? short++ : fits++; if (!tall && clash(v).length) bad2.push(`h${h} l${l.length}: ${clash(v)}`); }
+    ok(`must: a ${k} title stays clear of the tag wherever its text fits`, !bad2.length && fits >= 5 && short >= 3, { bad2, fits, short }); }
+  ok('must: on a narrow box the tag leaves the top centre free', tagRect({ x: 0, y: 40, w: 96, h: 48 }).x >= 60, tagRect({ x: 0, y: 40, w: 96, h: 48 }));
+  ok('must: a tall label is numbered by its top', mustOrder({ nodes: [{ id: 'n', must: 'x', x: 0, y: 190 }], edges: [{ ...e('e', hum) }] }).get('e:e') === 1, '');
+  ok('schema: why on a line the caption speaks for passes, on an AI line it is named', bad({ pill: 'a', why: 'b', pillAt: [200, 208] }) === '' && /why: a non/.test(bad({ pill: 'a', push: 'ai', why: 'b', pillAt: [200, 208] })), bad({ pill: 'a', why: 'b', pillAt: [200, 208] }));
+  ok('schema: a mark on a container named', /g\.must: drawn on/.test(validateViews([view(two, [], { containers: [{ id: 'g', x: 0, y: 0, w: 400, h: 400, must: 'x' }] })]).join()), '');
+  const L19 = (ns, es) => layoutWarnings([view(ns, es)]).warnings.filter((w) => w.code === 'L19').map((w) => w.message).join('|');
+  const many = (f) => [0, 1, 2, 3].map((i) => node(`n${i}`, 'proc', 24, 24 + 80 * i, 128, 56, f(i)));
+  ok('layout L19: four must tags -> WARN, three -> silent', /4 must-look/.test(L19(many(() => ({ must: 'x' })), [])) && L19(many((i) => (i ? { must: 'x' } : {})), []) === '', '');
+  ok('layout L19: three of four boxes seen -> WARN, two -> silent', /3 of 4 boxes/.test(L19(many((i) => (i ? { seen: true } : {})), [])) && L19(many((i) => (i > 1 ? { seen: true } : {})), []) === '', '');
+  const lines4 = (k) => [200, 208, 216, 224].map((y, i) => e(`e${i}`, { type: 'trans', ...(i < k ? { push: 'human', pillAt: [200, y] } : {}) }, y));
+  ok('layout L19: a pusher on three of four lines -> WARN, two -> silent', /3 of 4 lines/.test(L19(two, lines4(3))) && L19(two, lines4(2)) === '', '');
+  ok('layout L19: a tag over the box above -> WARN, 24 px apart -> silent', /tag-on-box: the must-look tag of b covers box a/.test(L19([node('a', 'proc', 24, 24, 128, 56), node('b', 'proc', 24, 96, 128, 64, { must: 'x' })], [])) && L19([node('a', 'proc', 24, 24, 128, 56), node('b', 'proc', 24, 104, 128, 64, { must: 'x' })], []) === '', '');
+  ok('layout L19: an unknown pusher on every line stays silent', L19(two, lines4(4).map((x) => ({ ...x, push: 'unknown' }))) === '', '');
+  ok('layout L19: a tag over a line -> WARN, beside it -> silent', /tag-on-line/.test(L19(nodesM, [edge('e', 'q', 'p', [[312, 104], [312, 150], [110, 150], [110, 184]])])) && L19(nodesM, [edge('e', 'q', 'p', [[312, 104], [312, 150], [60, 150], [60, 184]])]) === '', '');
+  const L6 = (x) => layoutWarnings([view([node('s', 'proc', 24, 24, 96, 48, { t: '六個字的標題', ...x })], [])]).warnings.some((w) => w.code === 'L6');
+  ok('layout L6: the eye needs its own room', L6({ seen: true }) && !L6({}), '');
+  const doc = { title: 't', h1: 'h', legendbar: 'L', footerNote: '' };
+  const pg = (x) => pageHtml({ doc, views: [view(two, [x])], sections: [] });
+  const withMark = pg(e('e', { push: 'clock', pillAt: [200, 208] }));
+  ok('legend: lists the mark used and no other', withMark.includes(PUSH.clock.means) && !withMark.includes(PUSH.human.means), '');
+  const lg = pageHtml({ doc, views: [mv], sections: [] });
+  ok('legend: must and eye are explained when used', lg.includes('沒人看就會錯') && lg.includes('有人會看這個畫面') && !withMark.includes('沒人看就會錯'), '');
+  ok('legend: a page with no mark keeps its legend bytes', pg(e('e')).includes('<div class="legendbar">L</div>'), '');
 }
 // 2. hop plan — default is hop (2026-11-01); 'plain' pin draws nothing; no crossing draws nothing
 {

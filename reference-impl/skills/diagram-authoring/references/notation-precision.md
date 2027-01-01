@@ -26,6 +26,48 @@ in parentheses so the source stays traceable (list verified by web search
 - Prefer shapes that hint their meaning — cylinder = store, slotted bar =
   queue, stick figure = actor (semantic transparency) — but the hint never
   substitutes for the legend.
+- **Who sets a line going is marked, in any view where people, AI sessions,
+  programs or a clock share the work.** The mark (人 circle, AI square, 程
+  hexagon, 時 double ring, ？ broken circle) sits at the head of the edge
+  label, never as a colour: colour already says what kind of line it is. It
+  answers "with nobody there, what still runs?". The pusher is the nearest
+  thing without which the line never runs: a deploy an AI types on the
+  owner's word is 人. When one pusher covers more than half the lines, the
+  caption says so once and only the others carry the mark; a mark on most
+  lines marks nothing. An unmarked line then means that pusher, so a line
+  whose pusher is not known carries ？ and gets a `data-gap` row. archdiag:
+  edge `push`; the legend is added by the page.
+- **A line that needs a person says why**, in one short line under its
+  label: they must agree (要他點頭), must judge what no program can tell
+  (要他判斷), are the only source (只有他有), or are simply using the thing
+  (他自己在用). Two kinds of person are two groups, said apart: «nine lines
+  need a person» hid three that wait for the owner and six that are a
+  visitor's own clicks (Chinese site overview, 2027-01-01). One reason for
+  all of them goes in the caption. archdiag: edge `why`, also on a line left
+  unmarked because the caption says people move most lines.
+- **必看 (must look) marks where nobody looking means a mistake gets through
+  and no later program stops it.** The test is whether the sentence 「不看：…」
+  can be written and checked; without it there is no tag. At most three in a
+  view. A check by a person that is still to be done is the first candidate,
+  and never the faintest text of the drawing. It is not the same as 人: a
+  person can be needed where nothing has to be looked at (a recording), and
+  the place to look may be no line at all. archdiag: `must` on a node or an
+  edge, its text the sentence after 不看. On a box the tag stands above the
+  top edge: leave 24 px free there.
+- **An eye marks a box that someone looks at;** the boxes without one only
+  keep or pass things on. Inside against outside, shown against passed along,
+  is then read off the boxes, and the lines keep one weight (a heavier line
+  for «shown» was tried and shouted over everything else). archdiag: node
+  `seen`; L19 warns when more than half the boxes carry it (views of four
+  boxes or more).
+- **A drawing issued before 2027-01-01 gets these marks when it is next
+  rebuilt for its own reasons,** never in a sweep (user 2027-01-01: 「先不用
+  主動更新 之後用到技能再補就好」).
+- **An edge label reads HOW, then WHAT**: how it goes first (寫入、發布、打開網頁),
+  what goes over it under that, one line each. WHAT is written only when the
+  two boxes do not already say it. archdiag: edge `pill` + `carries`.
+- **A column or lane head says what its column answers** (「寫進哪裡」), not only
+  what it is called.
 
 ## 2. Layout discipline
 
@@ -51,6 +93,13 @@ in parentheses so the source stays traceable (list verified by web search
   you drew, never merge lines back or squeeze a label onto a box to get
   the number down (owner ruling 2026-10-24, router rev 2 review: offered
   "too many crossings", chose rev 2).
+- **The same move between the same two boxes is one line.** Same start, same
+  end, same kind, same pusher: draw it once and list what goes over it
+  (`carries`; `times: n` when the list is shortened). The reader counts lines
+  as facts: 72 lines of a borrowed map stood for 41 moves (inbox 105,
+  2027-01-01). Transitions, failure lines and messages between lifelines stay
+  apart, each has its own event or moment. archdiag: layout L18
+  `repeated-line` warns.
 - **A fan runs as one line only when its lines look the same.** Lines that
   leave or enter one node may share a track (fan-out / fan-in), but a merged
   run is drawn once, so it shows one style: a data line merged with a warn

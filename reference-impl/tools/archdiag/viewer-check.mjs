@@ -38,7 +38,11 @@ const READ = `(() => {
 const SETTLE = 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))';
 
 let failed = 0;
-const browser = await chromium.launch();
+// the installed Chrome: what the reader uses, and the bundled shell wakes a sleeping discrete GPU (hooks/_lib/page_browser.py)
+const browser = await chromium.launch({ channel: 'chrome' }).catch((e) => {
+  console.error(`viewer-check: installed Chrome did not start (${String(e).split('\n')[0]}); using Playwright's bundled browser`);
+  return chromium.launch();
+});
 for (const file of pages) {
   const abs = path.resolve(file);
   const fail = (check, detail) => { failed++; console.log(`FAIL ${check} ${path.basename(abs)}: ${detail}`); };

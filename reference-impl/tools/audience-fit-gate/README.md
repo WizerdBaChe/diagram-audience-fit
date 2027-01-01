@@ -12,7 +12,7 @@ python afgate.py terms  <companion>              # prose near-names of the drawi
 python afgate.py sums   <companion>              # table total rows recomputed (WARN)
 python afgate.py style  <companion>              # zh-TW sentence mechanics (WARN)
 python afgate.py all    <original> <companion>
-python afgate.py --selftest                      # two-sided calibration, 52 checks
+python afgate.py --selftest                      # two-sided calibration, 67 checks
 ```
 
 Exit `2` = FAIL · `1` = WARN only · `0` = clean · `3` = could not run (Python older than 3.10;
@@ -22,13 +22,14 @@ Exit `2` = FAIL · `1` = WARN only · `0` = clean · `3` = could not run (Python
 
 | check | rules | severity |
 |---|---|---|
-| `voice` | closed classes a non-builder reader cannot act on: a bare `<n> PASS`, a file path, a sha, a run id, a gate/invariant id | **FAIL** in the reader's main text. A sha needs at least one a-f letter, so a plain 8+ digit number (tax id, phone) is not one; an upper-case hash (Get-FileHash) needs 32+ characters, so an 8-character id like `AB12CD34` is not one (a shorter upper-case hash is then missed); a sha glued to Chinese text is still read (2026-11-01) |
+| `voice` | closed classes a non-builder reader cannot act on: a bare `<n> PASS`, a file path, a sha, a run id (with a digit in it: `run_9f3a11c2`, not `run-time`), an invariant id (`INV-17`) or a gate verdict (`S7 PASS`) | **FAIL** in the reader's main text. A sha needs at least one a-f letter, so a plain 8+ digit number (tax id, phone) is not one; an upper-case hash (Get-FileHash) needs 32+ characters, so an 8-character id like `AB12CD34` is not one (a shorter upper-case hash is then missed); a sha glued to Chinese text is still read (2026-11-01) |
+| `voice` | `id-like`: one to three capitals, a dash, two or three digits (`AP-74`, but also `SHA-256`, `GPT-41`, `F-16`) | WARN since 2026-12-24 (outside review B1): the string cannot tell an internal id from a standard or product name, and an exclusion list never ends. One finding per distinct token |
 | `voice` | builder vocabulary (`stdout`, `schema`, `commit`, `閘`, …) | WARN — a `power_user` audience legitimately reads some of these |
 | `values` | a number in the companion that no number in the canonical original explains, under identity or a **named** transform | **FAIL** — "invent nothing", made checkable. A number glued to Chinese text (`高33.6%`, `約1,234`) is read whole (before 2026-11-01 it was skipped or cut) |
 | `limits` | the original's limitation lines and which have no lexical counterpart | **reports, rules on nothing** |
 | `scope` | a line with a universal quantifier (每篇 / 每次 / 一定 / 固定 / 所有 / 一律 / 永遠 / always / every / never) — "some" written as "all" | WARN when the original lacks that quantifier (the rewrite widened the claim); INFO when the original has it; UNDET with no original. The other direction (2026-11-01): a quantifier the original uses and the reader edition never does is listed as INFO `dropped-universal` (所有 → 部分 may be a narrowed claim); INFO because a redraw aggregates and drops sentences, so a WARN fired on every real pair. Document-level, so it cannot point at the line; narrowing stays a human reading. **Never FAIL** |
 | `terms` | a prose string one edit away from a node label of the page's own drawing (`任務隊列` vs the drawn `任務佇列`): one thing, two names | WARN; UNDET when the page has no drawing. **Never FAIL** — a near-name can be a different thing |
-| `sums` | a table row labelled 合計 / 總計 / 小計 / total whose cell differs from the sum of the rows above it (integers exact; decimals and % within half a unit per row) | WARN; a % total inside the rows' range is a weighted rate → INFO, not checked. **Never FAIL** — a total row may be a subset |
+| `sums` | a table row labelled 合計 / 總計 / 小計 / total whose cell differs from the sum of the rows above it (integers exact; decimals and % within half a unit per row) | WARN; a % total inside the rows' range is a weighted rate → INFO, not checked. A total row that holds a number but of which no cell could be recomputed WARNs `sum-unread`. Reads Markdown tables with or without outer pipes (one dash per delimiter cell is enough) and HTML tables with end tags left out, nested, or with colspan. **Never FAIL** — a total row may be a subset |
 | `style` | zh-TW sentence mechanics: a sentence over 50 characters, more than two 的, a nominalising verb (進行 / 做出 / 予以 / 加以 + noun), a stock phrase (賦能, 全方位, 至關重要 …) | WARN. **Never FAIL** — style is a reading aid, not a defect class |
 
 `terms`, `sums` and `style` (added 2026-10-23) are borrowed from archify's
@@ -56,7 +57,8 @@ and lesson ids — they address the auditor who must trace the companion back.
 The gate's first run against an already-accepted owner view
 (`ccfg-retrieval-audit-f1-owner-view.html`, user gate PASS 2026-08-31) raised
 6 FAILs, every one inside those two regions. So `voice` splits the text at the
-first line naming the apparatus, closes only over the main text, and **prints
+first line naming the apparatus (in HTML, at its block when that starts later on
+the same line), closes only over the main text, and **prints
 both zone sizes** — a reader paragraph that drifts below the marker would
 otherwise be exempted silently. `--no-apparatus` disables the split.
 
@@ -74,7 +76,7 @@ glued to Chinese text and full-width forms (`９１．４％`) are read; thousan
 separators only in groups of three (`12,15,18` is three numbers); rounding is
 half-up to 6 places (`812.5` → `813`); a sign moved into words (`-12.5%` →
 `降低 12.5%`) is WARN `sign-moved`, because only a human can check the direction word; dates are checked on their own
-(`2026-08-01` = `2026/8/1` = `2026年8月1日`; a date the original lacks WARNs
+(`2026-08-01` = `2026/8/1` = `2026年8月1日` = `2026.8.1`, the last only with a possible month and day; a date the original lacks WARNs
 `unmatched-date`, not FAIL, because the mandated as-of anchor may sit in the
 main text; the years of the original's dates count as numbers, so `2026年度` is
 explained by `2026-08-01`); and `values`, like `voice`, reads only the companion's main
@@ -85,13 +87,14 @@ full-width digits and `－＋／` are folded, not the whole NFKC set: `．` betw
 digits of any width becomes a decimal point, `，` only between full-width digits, so
 `100，200，300` stays three numbers and `10⁶` is not read as 106. A date's year
 explains a number by identity only (`202600` is not `2026 × 100`), and a transform
-that overflows explains nothing. Exit 3 means the gate could not run (missing file, UTF-16 input, bad
+that overflows explains nothing. `--allow` matches with or without thousands separators. Line numbers are the file's own, also in HTML
+and below a code fence (2026-12-24). Exit 3 means the gate could not run (missing file, UTF-16 input, bad
 `--allow`, usage error).
 
 ## Calibration
 
 `--selftest` builds its fixtures (a canonical original plus clean, invented-number,
-leaky, widened, narrowed, glued, dated and table companions) and requires 52
+leaky, widened, narrowed, glued, dated and table companions) and requires 67
 separations, each with a known-true and a known-false side, including "`limits`
 never returns FAIL", "33.6% is recognised as a named transform of 1.336" and the
 exit codes of the CLI. Artifact-level baseline: the three accepted owner views in

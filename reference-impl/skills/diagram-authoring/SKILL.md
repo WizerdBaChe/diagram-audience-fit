@@ -4,12 +4,12 @@ description: >-
   Precision diagram production and gap finding: data, design docs or code into
   verifiable diagrams — block/C4, FSM/statechart, sequence, DFD, timing,
   flowchart, exploded-view architectures（方塊圖、狀態機圖、時序圖、流程圖、爆炸圖式架構、關聯圖）, incl.
-  reconstructing an EXISTING system (e.g. CPO 全架構) with a gap report（找缺口）.
+  reconstructing an EXISTING system (e.g. CPO 全架構) with a gap report（找缺口）, and
+  which diagram answers which question（該畫哪種圖）.
   Carriers: Mermaid, SVG, HTML, editable PPTX. Trigger on 畫架構圖、精準繪製、把 X 畫成圖、從資料重建架構圖、機制/系統架構檢查・架構盤點
   (audit; fires without any 圖 word, 檢查項)、這東西怎麼串起來 (how components hang
   together)、交接與失敗路徑、runtime/handoff/trust boundaries、圖要放進簡報/HTML.
-  NOT data charts (→ dataviz), UI mockups (→ design), view-selection theory
-  (→ product-design-thinking).
+  NOT data charts (→ dataviz), UI mockups (→ design).
 ---
 
 # Diagram Authoring
@@ -18,21 +18,17 @@ Rendering is the LAST step of a diagram, not the first. This skill turns
 source material (design docs, code, user-supplied system data) into diagrams
 that are precise enough to verify visually AND honest about what the source
 cannot answer. Two deliverables every time: the picture, and the gap report.
-It is the production counterpart of two theory files it never duplicates —
-which view answers which question: `product-design-thinking/references/`
-`representation-models.md`; whether a view is sound: `view-integrity-checks.md`
-in the same directory.
+Two rule files sit beside this one and are not repeated here: which view
+answers which question, `references/representation-models.md`; whether a view
+is sound, `references/view-integrity-checks.md`.
 
-## Step 0 — dependency self-check (before the mode router)
+## Before drawing — read both rule files
 
-Read both theory files: `../product-design-thinking/references/representation-models.md`
-and `../product-design-thinking/references/view-integrity-checks.md` (relative to this
-skill's folder; under a custom config root, that root replaces `~/.claude/`). If either
-cannot be read, STOP and tell the user which file is missing and where it is expected;
+Sketch mode skips this. For every other mode, read `references/representation-models.md` and
+`references/view-integrity-checks.md` before drawing. If either cannot be read, STOP and say which one is missing;
 do not draw from memory of it. Excuse answered: "the rules are mostly in this file" —
 view choice and the integrity checks live only there, so a missing file silently drops
-them. The two files are upgraded together with this skill (an older pair cites checks
-this version no longer names).
+them.
 
 ## Mode router — settle this FIRST
 
@@ -40,7 +36,7 @@ this version no longer names).
 |---|---|---|
 | Explain/discuss with a quick visual, in-chat, disposable | Sketch | mermaid fence / visualize widget — declare "auto-layout, no precision claim" |
 | Figure inside a builder doc (design doc, spec, internal README, report for builders) | Doc figure | mermaid if auto-layout suffices; inline SVG when position/alignment carry meaning |
-| Diagram whose reader is NOT its builder (public README flow, promo/ad image, audience page), with or without an engineering original | not this skill | → audience-fit A1 + `skills/audience-fit/references/presentational-view.md` R1–R16 (D-071, see Handoffs) |
+| Diagram whose reader is NOT its builder (public README flow, promo/ad image, audience page), with or without an engineering original | not this skill | → audience-fit A1 + `skills/audience-fit/references/presentational-view.md` R1–R18 (D-071, see Handoffs) |
 | Standalone deliverable to view/share | Standalone | self-contained HTML (inline SVG + pan/zoom) or an Artifact |
 | Editable slides humans will present/annotate | Deck | PPTX via anthropic-skills:pptx — native shapes + bound connectors, never baked images |
 | Reconstruct an EXISTING system from data and find holes（體檢繪圖、找缺口） | Audit drawing | any of the above + mandatory gap report; precision view-set → `tools/archdiag` (carrier-playbook §archdiag) |
@@ -138,14 +134,18 @@ asked for "one diagram of everything", split it there and say why. Close
 the step with ONE line before anything is drawn — view(s) / carrier and
 size preset (carrier-playbook.md) / what the budget will cut (builder views
 only; a presentational view is audience-fit's) / what the source cannot answer — so the
-reader corrects the frame here, not after rendering.
+reader corrects the frame here, not after rendering. A lead view, or a
+figure a conclusion rests on, also gets its four-line reason
+(`representation-models.md` «Why this view»).
 
 **Step 2 — Build the structural model, then check it.** Write the diagram as
 TEXT first: node/edge table, state×event matrix, participant list. This is
 the source of truth and the greppable artifact; every picture is its
 projection. Run `view-integrity-checks.md` §1 (per view) + §2 (across the
 view set) on the text model, and start the gap report (§3 format) here —
-BEFORE rendering, so a hole is never papered over by layout.
+BEFORE rendering, so a hole is never papered over by layout. The model also
+settles who sets each line going, why a line needs a person, where a person
+must look, and which boxes someone looks at (`notation-precision.md` §1).
 
 **Step 3 — Choose the carrier** per the mode table; precision ceilings and
 per-carrier verification: [references/carrier-playbook.md](references/carrier-playbook.md).
@@ -195,11 +195,14 @@ model is lost is a screenshot, not a document. Precision carriers
 artifact; a passing Step-5 run freezes the artifact, and any post-freeze
 edit reopens Step 5 (freeze/receipt discipline: carrier-playbook.md).
 An audit drawing built with `tools/archdiag` passes `archview: {covers,
-verifiedAt, rung}` to `build()`: the envelope it writes is how system-hmi
-knows the view exists, what it covers (`archviews.coverage`) and how long ago
-it was checked (`archviews.freshness`). A re-verification of an existing view
-rebuilds with a new `verifiedAt` and the rung actually run (R0 re-stamp ·
-R1 delta · R2 full); a rebuild alone never counts as one.
+verifiedAt, rung}` to `build()`: the envelope it writes says what the view
+covers and when it was last checked. An audit drawing is development material:
+it lives in the repository of the system it draws, and no monitor reads its
+status. A re-verification of an existing view rebuilds with a new `verifiedAt`
+and the rung actually run (R0 re-stamp · R1 delta · R2 full); a rebuild alone
+never counts as one. A view is re-verified when someone is about to rely on
+it. A replaced page nobody still reads leaves the tree: its id goes out of
+the successor's `supersedes` in the same commit (a missing envelope throws).
 
 **Coverage declaration (audit mode).** The delivery names every member of
 the standard-tier view set (`representation-models.md` per-tier set: C4 /
@@ -207,17 +210,14 @@ component overview; a statechart per lifecycle entity; one sequence pair
 per critical entry point; decision tables where guard-dense; a flowchart
 per multi-step procedure that branches on a check or loops back on failure —
 a failure or handoff path counts, notation-precision.md §3) as DRAWN or
-EXPLICITLY EXCLUDED with a reason — the `explicitExclusions` vocabulary of
-code-review-deep-checklist's `coverage.json`, so the two deliverables read
-alike. The declaration is checked against the CURRENT set: pass
+EXPLICITLY EXCLUDED with a reason. The declaration is checked against the CURRENT set: pass
 `archview.viewSet` = the `audit-view-set:` line of representation-models.md;
-a page on an older set gets an info note at build and in archviews.freshness
-(user ruling 2026-11-15: a newer set alone does not make an unchanged system's
+a page on an older set gets an info note at build (user ruling 2026-11-15: a newer set alone does not make an unchanged system's
 view stale), and its declaration is re-run when the view is next re-verified;
 a re-issue that only rebuilds geometry does not clear it ("it was only a
 re-issue" is the excuse: 2026-11-01, 14 pages, no flowchart row). An audit of
 an outside system studied, not ours, declares `covers: {external: [names]}`:
-listed, never judged for coverage and never aged. A view absent without a name is an undeclared blind spot, not a
+its drawing stays with the study. A view absent without a name is an undeclared blind spot, not a
 scoping choice: this skill audits one question per view and carries no
 inventory duty, so the declaration is the only place a reader learns what
 was never looked at (AWD 2026-09-03: statecharts drawn, no process/
@@ -241,12 +241,10 @@ code-review-deep-checklist Mode B focused first (Handoffs).
   A diagram placed on an audience deck is flat (no inherited theme shadow, gradient
   or bevel, ≤ 3 non-grey colours): `rules/office-deck-deliverables.md` P3, checked by
   `tools/pptx-presentation-gate`.
-- Which view answers which question / per-tier view sets →
-  product-design-thinking `representation-models.md` (theory stays there).
 - The 體檢 that DECIDES what to reconstruct → code-review-deep-checklist
   Mode B (its view audit calls back here for presentation-grade rendering);
   so does any ask carrying a COVERAGE obligation — 「沒漏」/ 盤點 over a
-  whole codebase, a `deferred` list — → Mode B focused. Audit mode here owes
+  whole codebase — → Mode B focused. Audit mode here owes
   only the Step 6 coverage declaration (the discriminator: coverage duty,
   not the presence of a 圖 word).
 - Motion/3D/animated-interactive deliverables → motion-design.
@@ -267,24 +265,6 @@ code-review-deep-checklist Mode B focused first (Handoffs).
   findings for another reader and adds or removes none; a gap the audit
   missed stays missed (a later audience-fit pass is not a second audit).
 
-## Pitfalls this skill exists to prevent
-
-- A domain diagram quietly filled from model memory — plausible, wrong,
-  unfalsifiable → Step 0 makes every element traceable or `[assumed]`.
-- One mega-diagram answering every question and none well → Step 1 split.
-- Auto-layout output presented as if positions carry meaning → Step 4 fork.
-- "Looks right to me" shipped without the user's visual gate → Step 5.3.
-- The picture edited while the text model goes stale → Steps 2/6: the model
-  is canonical, the picture is a projection.
-- A gap smoothed over by an invented connector → gap report + dashed
-  element; on real systems the diagram's job is to EXPOSE the hole.
-- Color-only encoding, unreadable in grayscale or with color-vision
-  deficiency → notation-precision.md dual coding.
-- The skill loaded but its steps skipped (the invocation gap) → the
-  Workflow preamble: Step 0–6 artifacts or no claim to this skill.
-- A raster export shrunk by its page's CSS → carrier-playbook.md
-  «Raster export»: resolution outranks file size.
-
 ## Reference files
 
 - [references/notation-precision.md](references/notation-precision.md) —
@@ -293,8 +273,8 @@ code-review-deep-checklist Mode B focused first (Handoffs).
 - [references/carrier-playbook.md](references/carrier-playbook.md) — carrier
   decision table, precision ceilings, per-carrier verification &
   regeneration story.
-- [references/audit-ideal-first.md](references/audit-ideal-first.md) — audit mode: ideal drawn first, then diffed.
-- `../product-design-thinking/references/representation-models.md` — view
-  selection (owned there).
-- `../product-design-thinking/references/view-integrity-checks.md` — view
-  soundness + gap-report format (owned there).
+- [references/audit-ideal-first.md](references/audit-ideal-first.md) — audits, design increments with a driver, and the look back after a first version: ideal first, then compared.
+- [references/representation-models.md](references/representation-models.md) — view
+  selection, lead views, pairing, the audit view set and its version line.
+- [references/view-integrity-checks.md](references/view-integrity-checks.md) — view
+  soundness + gap-report format.

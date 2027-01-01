@@ -70,89 +70,170 @@ const EDGE = {
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const cjkW = (s, px) => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? px : px * 0.55), 0);
 
+// Who sets a line going (2027-01-01, inbox 105 borrow; notation-precision §1): the mark sits at
+// the head of the edge label, a letter inside a shape, never a colour (colour = edge type).
+// The question it answers is "with nobody there, which lines still run?".
+const PUSH = {
+  human: { glyph: '人', shape: 'circle', means: '人動手才會走' },
+  ai: { glyph: 'AI', shape: 'square', means: 'AI 在跑才會走' },
+  code: { glyph: '程', shape: 'hexagon', means: '前一步好了，程式自己走' },
+  clock: { glyph: '時', shape: 'ring', means: '時間到就走' },
+  unknown: { glyph: '？', shape: 'broken', means: '還不知道是誰' },
+};
+const MARK_W = 26;
+// An edge carries a label when it has any of: pill (HOW it goes), push (WHO sets it going),
+// carries (WHAT goes over it, one line each), times (how many same-route lines it stands for).
+const hasLabel = (e) => Boolean(e.pill || e.push || e.carries?.length);
+// Two more marks (2027-01-01, owner): `must` on a node or an edge = a person who does not look here lets a
+// mistake through and no later program stops it; its text is what goes wrong, printed as 不看：…. `seen` on
+// a node = someone looks at this box itself, the others only keep or pass things on. `why` on an edge = why
+// this line needs a person. mustOrder numbers the tags top to bottom, then left to right.
+const MUST_HEAD = '不看：', TAG = { w: 50, h: 20, in: 66, up: 20, drop: 6 }, EYE_W = 20, EYE_ROOM = 24;
+const nodeLines = (n) => [...(n.l || []), ...(n.must ? [MUST_HEAD + n.must] : [])];
+const edgeLines = (e) => [...(e.carries || []), ...(e.why ? [e.why] : []), ...(e.must ? [MUST_HEAD + e.must] : [])];
+const isBig = (e) => Boolean(e.push || edgeLines(e).length);
+// The tag stands on the box's top edge, outside it, so no text in the box can reach it whatever the kind, height or
+// number of lines; right of the top centre, where a line usually arrives. In a label the lines under the first row
+// drop by TAG.drop instead (the in-page check compares text boxes, and a text element's box spans all its lines).
+const tagRect = (n) => ({ x: n.kind === 'decision' ? n.x + n.w / 2 + 12 : Math.max(n.x + n.w - TAG.in, n.x + n.w / 2 + 12), y: n.y - TAG.up, width: TAG.w, height: TAG.h });
+const eyeRect = (n) => ({ x: n.x + n.w - 28, y: n.y + 9, width: EYE_W, height: 12 });
+function mustOrder(v) {
+  const at = [...(v.nodes || []).filter((n) => n.must).map((n) => [n.y, n.x, `n:${n.id}`]),
+    ...(v.edges || []).filter((e) => e.must).map((e) => [e.pillAt[1] - pillBox(e).dy, e.pillAt[0], `e:${e.id}`])];
+  return new Map(at.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , k], i) => [k, i + 1]));
+}
+const mustTag = (x, y, n) => `<rect class="musttag" x="${x}" y="${y}" width="${TAG.w}" height="${TAG.h}" rx="3" fill="${TEXT.title}"/><text class="lbl" x="${x + TAG.w / 2}" y="${y + 14}" font-size="11" font-weight="700" fill="${SURFACE.page}" text-anchor="middle">必看 ${n}</text>`;
+const eyeMark = (x, y) => `<path class="eye" d="M${x} ${y} q10 -10 20 0 q-10 10 -20 0 z" fill="${SURFACE.page}" stroke="${TEXT.title}" stroke-width="1.4"/><circle cx="${x + 10}" cy="${y}" r="3" fill="${TEXT.title}"/>`;
+const pillHead = (e) => (e.pill || '') + (e.times > 1 ? ` ×${e.times}` : '');
+// Label box — SINGLE SOURCE for the emitter, route.mjs (placement) and layout.mjs (L1, L15):
+// w/h, and dy = the box top measured from pillAt. A pill-only edge keeps its old numbers.
+function pillBox(e) {
+  const lines = edgeLines(e);
+  if (!isBig(e)) return { w: Math.ceil(cjkW(pillHead(e), 11)) + 12, h: 18, dy: 9 };
+  const head = cjkW(pillHead(e), 11) * 1.06, body = Math.max(0, ...lines.map((l) => cjkW(l, 11)));
+  const text = Math.ceil(Math.max(head + (e.must ? TAG.w + 8 : 0), body));
+  const w = (e.push ? MARK_W + 4 : 8) + (text ? text + 10 : 0);
+  const h = 24 + (e.must ? TAG.drop : 0) + 15 * lines.length;
+  return { w, h, dy: h / 2 };
+}
+function pushMark(kind, x, y, cls = ' class="lbl"') {
+  const st = `fill="#ffffff" stroke="${TEXT.title}" stroke-width="1.4"`;
+  const shape = {
+    circle: `<circle cx="${x}" cy="${y}" r="10" ${st}/>`,
+    square: `<rect x="${x - 10}" y="${y - 9}" width="20" height="18" ${st}/>`,
+    hexagon: `<path d="M${x - 12} ${y} L${x - 6} ${y - 10} H${x + 6} L${x + 12} ${y} L${x + 6} ${y + 10} H${x - 6} z" ${st}/>`,
+    ring: `<circle cx="${x}" cy="${y}" r="11" ${st}/><circle cx="${x}" cy="${y}" r="8.6" ${st}/>`,
+    broken: `<circle cx="${x}" cy="${y}" r="10" ${st} stroke-dasharray="3 3"/>`,
+  }[PUSH[kind].shape];
+  return `${shape}<text${cls} x="${x}" y="${y + 4}" font-size="11" font-weight="700" fill="${TEXT.title}" text-anchor="middle">${PUSH[kind].glyph}</text>`;
+}
+// Legend entries for the marks a page uses, no others; '' for a page that uses none.
+function markLegend(views) {
+  const box = (w, inner) => `<svg width="${w}" height="26" viewBox="-${w / 2} -13 ${w} 26" style="vertical-align:middle" aria-hidden="true">${inner}</svg>`;
+  const any = (k, f) => views.some((v) => (v[k] || []).some(f));
+  const extra = (any('nodes', (n) => n.must) || any('edges', (e) => e.must) ? `　${box(54, mustTag(-25, -10, 1).replace(' class="lbl"', ''))}沒人看就會錯，後面也沒有程式擋` : '')
+    + (any('nodes', (n) => n.seen) ? `　${box(28, eyeMark(-10, 0))}有人會看這個畫面；同一張圖裡沒有眼睛的框只是存放或轉送` : '');
+  const used = Object.keys(PUSH).filter((k) => views.some((v) => (v.edges || []).some((e) => e.push === k)));
+  if (!used.length) return extra && `<span class="pushlegend">${extra}</span>`;
+  return `<span class="pushlegend">　誰讓這條線走：${used.map((k) => `<svg width="28" height="26" viewBox="-14 -13 28 26" style="vertical-align:middle" aria-hidden="true">${pushMark(k, 0, 0, '')}</svg>${PUSH[k].means}`).join('　')}${extra}</span>`;
+}
+function labelSvg(e, num) {
+  const [px, py] = e.pillAt, b = pillBox(e), x = px - b.w / 2, y = py - b.dy;
+  const list = edgeLines(e), many = Boolean(list.length), head = pillHead(e), tx = x + (e.push ? MARK_W + 4 : 8);
+  const drop = e.must ? TAG.drop : 0, text = (t) => `<text class="lbl" font-size="11" fill="${TEXT.sub}" text-anchor="start">${t}</text>`;
+  const lines = [...(head ? [`<tspan x="${tx}" y="${y + 16}"${many ? ' font-weight="700"' : ''}>${esc(head)}</tspan>`] : []),
+    ...list.map((l, i) => `<tspan x="${tx}" y="${y + 16 + drop + 15 * (i + 1)}">${esc(l)}</tspan>`)];
+  return [`<rect class="pillbg" x="${x}" y="${y}" width="${b.w}" height="${b.h}" rx="${many ? 6 : 12}" fill="${SURFACE.pill}" stroke="${e.must ? TEXT.title : SURFACE.pillStroke}" stroke-width="${e.must ? 2 : 0.8}"/>`,
+    ...(!lines.length ? [] : e.must ? [text(lines[0]), text(lines.slice(1).join(''))] : [text(lines.join(''))]),
+    ...(e.push ? [pushMark(e.push, x + MARK_W / 2 + 1, y + 12)] : []),
+    ...(e.must ? [mustTag(x + b.w - TAG.w - 3, y + 3, num)] : [])];
+}
+
 // Node text placement — SINGLE SOURCE for the emitter and route.mjs's offline
 // text-rect estimate (same reason as NODE_TEXT). For the pre-2026-10-29 kinds
 // it returns exactly the numbers the emitter always used, so their bytes and
 // the router's pill choices do not move. term/decision centre their text block
 // vertically; note is a left-aligned 12px annotation.
 function textLayout(n) {
-  const k = (n.l || []).length;
+  const all = nodeLines(n), k = all.length;
   const gap = NODE_TEXT.subDy - NODE_TEXT.titleDy;
   if (n.kind === 'term' || n.kind === 'decision') {
     const span = k ? gap + (k - 1) * NODE_TEXT.subLh : 0;
     const titleY = n.y + n.h / 2 + 5 - span / 2;
     return { anchor: 'middle', x: n.x + n.w / 2, titleY, titleSize: 13, titleWeight: 700, titleFill: TEXT.title,
-      subY: (n.l || []).map((_, i) => titleY + gap + i * NODE_TEXT.subLh) };
+      subY: all.map((_, i) => titleY + gap + i * NODE_TEXT.subLh) };
   }
   if (n.kind === 'note') {
-    const titleY = n.y + 16;
-    return { anchor: 'start', x: n.x + 4, titleY, titleSize: 12, titleWeight: 400, titleFill: TEXT.sub,
-      subY: (n.l || []).map((_, i) => titleY + gap + i * NODE_TEXT.subLh) };
+    const titleY = n.y + (n.must ? NODE_TEXT.titleDy : 16);
+    return { anchor: 'start', x: n.x + (n.must ? 12 : 4), titleY, titleSize: 12, titleWeight: 400, titleFill: TEXT.sub,
+      subY: all.map((_, i) => titleY + gap + i * NODE_TEXT.subLh) };
   }
   const centred = n.kind === 'ext';
   return { anchor: centred ? 'middle' : 'start', x: centred ? n.x + n.w / 2 : n.x + 12, titleY: n.y + NODE_TEXT.titleDy,
     titleSize: 13, titleWeight: 700, titleFill: TEXT.title,
-    subY: (n.l || []).map((_, i) => n.y + NODE_TEXT.subDy + i * NODE_TEXT.subLh) };
+    subY: all.map((_, i) => n.y + NODE_TEXT.subDy + i * NODE_TEXT.subLh) };
 }
 
-function flowNodeSvg(n) {
+// A must-look node keeps its fill (what it is) and trades its outline for a heavy dark one.
+const nodeMarks = (n, num) => (n.seen ? eyeMark(eyeRect(n).x, n.y + 15) : '') + (n.must ? mustTag(tagRect(n).x, tagRect(n).y, num) : '');
+function flowNodeSvg(n, num) {
   const fill = n.ov ? OVL.fill : FILL[n.kind];
-  const stroke = n.ov ? OVL.stroke : STROKE[n.kind];
+  const stroke = n.must ? TEXT.title : n.ov ? OVL.stroke : STROKE[n.kind];
   const dash = n.ov ? ' stroke-dasharray="6 4"' : '';
   let s = `<g class="node" data-id="${esc(n.id)}" data-x="${n.x}" data-y="${n.y}" data-w="${n.w}" data-h="${n.h}" data-kind="${n.kind}">`;
   if (n.kind === 'decision') {
     const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
-    s += `<polygon points="${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"${dash}/>`;
+    s += `<polygon points="${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}" fill="${fill}" stroke="${stroke}" stroke-width="${n.must ? 2.4 : 1.5}"${dash}/>`;
   } else if (n.kind === 'term') {
-    s += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"${dash}/>`;
+    s += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.h / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${n.must ? 2.4 : 1.5}"${dash}/>`;
   } else {
-    s += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="${fill}" stroke="${stroke}"${dash}/>`;
+    s += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" fill="${fill}" stroke="${stroke}"${n.must ? ' stroke-width="2.4" rx="4"' : ''}${dash}/>`;
   }
   const t = textLayout(n);
   s += `<text class="lbl" x="${t.x}" y="${t.titleY}" font-size="${t.titleSize}"${t.titleWeight === 700 ? ' font-weight="700"' : ''} fill="${t.titleFill}" text-anchor="${t.anchor}">${esc(n.t)}</text>`;
   if (n.ov) s += `<text class="lbl" x="${n.x + n.w - 8}" y="${n.y + n.h - 8}" font-size="11" font-weight="700" fill="${TEXT.badge}" text-anchor="end">未驗收</text>`;
-  if (n.l?.length) {
-    const tspans = n.l.map((ln, i) => `<tspan x="${t.x}" y="${t.subY[i]}">${esc(ln)}</tspan>`).join('');
+  if (nodeLines(n).length) {
+    const tspans = nodeLines(n).map((ln, i) => `<tspan x="${t.x}" y="${t.subY[i]}">${esc(ln)}</tspan>`).join('');
     s += `<text class="lbl" font-size="11" fill="${TEXT.sub}" text-anchor="${t.anchor}">${tspans}</text>`;
   }
-  return s + '</g>';
+  return s + nodeMarks(n, num) + '</g>';
 }
 
 // ---------- node/view SVG (F2 superset: ov overlay + badge, absent ✕,
 // multi-inits, optional container titles / lifeline containers) ----------
-function nodeSvg(n) {
-  if (FLOW_KINDS.has(n.kind)) return flowNodeSvg(n);
+function nodeSvg(n, num = 1) {
+  if (FLOW_KINDS.has(n.kind)) return flowNodeSvg(n, num);
   const kind = n.kind === 'stateT' ? 'state' : n.kind;
   // A capsule only while it is wider than tall: a taller ext node would render as an
   // ellipse whose outline leaves the bbox the router anchors on, so it gets corners instead.
   const rx = (n.kind === 'state' || n.kind === 'stateT') ? 16 : n.kind === 'ext' ? (n.h <= n.w ? n.h / 2 : 16) : 6;
   const fill = n.ov ? OVL.fill : FILL[kind];
-  const stroke = n.ov ? OVL.stroke : STROKE[kind];
+  const stroke = n.must ? TEXT.title : n.ov ? OVL.stroke : STROKE[kind];
   let s = `<g class="node" data-id="${esc(n.id)}" data-x="${n.x}" data-y="${n.y}" data-w="${n.w}" data-h="${n.h}" data-kind="${n.kind}">`;
-  s += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"${n.ov ? ' stroke-dasharray="6 4"' : ''}/>`;
+  s += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${n.must ? 2.4 : 1.5}"${n.ov ? ' stroke-dasharray="6 4"' : ''}/>`;
   if (n.kind === 'stateT') s += `<rect x="${n.x + 4}" y="${n.y + 4}" width="${n.w - 8}" height="${n.h - 8}" rx="12" fill="none" stroke="${STROKE.state}" stroke-width="1.2"/>`;
   const cx = n.kind === 'ext' ? n.x + n.w / 2 : n.x + 12;
   const anchor = n.kind === 'ext' ? 'middle' : 'start';
   s += `<text class="lbl" x="${cx}" y="${n.y + NODE_TEXT.titleDy}" font-size="13" font-weight="700" fill="${TEXT.title}" text-anchor="${anchor}">${esc(n.t)}</text>`;
   if (n.ov) s += `<text class="lbl" x="${n.x + n.w - 8}" y="${n.y + n.h - 8}" font-size="11" font-weight="700" fill="${TEXT.badge}" text-anchor="end">未驗收</text>`;
-  if (n.l?.length) {
-    const tspans = n.l.map((ln, i) => `<tspan x="${cx}" y="${n.y + NODE_TEXT.subDy + i * NODE_TEXT.subLh}">${esc(ln)}</tspan>`).join('');
+  if (nodeLines(n).length) {
+    const tspans = nodeLines(n).map((ln, i) => `<tspan x="${cx}" y="${n.y + NODE_TEXT.subDy + i * NODE_TEXT.subLh}">${esc(ln)}</tspan>`).join('');
     s += `<text class="lbl" font-size="11" fill="${TEXT.sub}" text-anchor="${anchor}">${tspans}</text>`;
   }
-  return s + '</g>';
+  return s + nodeMarks(n, num) + '</g>';
 }
 
 function viewSvg(v) {
   let s = [];
   for (const c of v.containers || []) {
-    s.push(`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="12" fill="${SURFACE.container}" stroke="${SURFACE.containerStroke}" stroke-width="1.5" stroke-dasharray="8 5" class="comp" data-id="${esc(c.id)}" data-x="${c.x}" data-y="${c.y}" data-w="${c.w}" data-h="${c.h}"/>`);
+    s.push(`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="12" fill="${SURFACE.container}" stroke="${SURFACE.containerStroke}" stroke-width="1.5" stroke-dasharray="8 5" class="comp" data-id="${esc(c.id)}" data-x="${c.x}" data-y="${c.y}" data-w="${c.w}" data-h="${c.h}"${c.role ? ` data-role="${esc(c.role)}"` : ''}/>`);
     if (c.title) s.push(`<text class="lbl" x="${c.x + 14}" y="${c.y + 22}" font-size="12" font-weight="600" fill="${TEXT.container}">${esc(c.title)}</text>`);
   }
   const plan = hopPlan(v); // empty only for crossingStyle 'plain' (hop is the default)
   for (const e of v.edges) {
     const st = EDGE[e.type];
     const d = hopPath(e, plan.hops.get(e.id));
-    s.push(`<path d="${d}" fill="none" stroke="${st.stroke}" stroke-width="1.6" ${st.dash ? `stroke-dasharray="${st.dash}"` : ''} ${st.marker ? `marker-end="url(#${st.marker})"` : ''} class="edge" data-edge="${esc(e.id)}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-pts="${e.pts.flat().join(',')}" ${e.fromComp ? 'data-fromcomp="1"' : ''} ${e.selfLoop ? 'data-selfloop="1"' : ''}/>`);
+    s.push(`<path d="${d}" fill="none" stroke="${st.stroke}" stroke-width="1.6" ${st.dash ? `stroke-dasharray="${st.dash}"` : ''} ${st.marker ? `marker-end="url(#${st.marker})"` : ''} class="edge" data-edge="${esc(e.id)}" data-from="${esc(e.from)}" data-to="${esc(e.to)}" data-pts="${e.pts.flat().join(',')}" ${e.fromComp ? 'data-fromcomp="1"' : ''} ${e.selfLoop ? 'data-selfloop="1"' : ''}${e.push ? ` data-push="${e.push}"` : ''}/>`);
     if (e.type === 'absent') { // contractual non-dependency: ✕ at first-segment midpoint
       const mx = (e.pts[0][0] + e.pts[1][0]) / 2, my = (e.pts[0][1] + e.pts[1][1]) / 2;
       s.push(`<path d="M${mx - 5} ${my - 5} L${mx + 5} ${my + 5} M${mx - 5} ${my + 5} L${mx + 5} ${my - 5}" stroke="#64748b" stroke-width="1.8" fill="none"/>`);
@@ -167,18 +248,20 @@ function viewSvg(v) {
     s.push(`<circle cx="${init.at[0]}" cy="${init.at[1]}" r="7" fill="#0f172a"/>`);
     s.push(`<path d="M${init.at[0] + 7} ${init.at[1]} L${init.to[0]} ${init.to[1]}" stroke="#0f172a" stroke-width="1.6" marker-end="url(#mFill)"/>`);
   }
-  for (const n of v.nodes) s.push(nodeSvg(n));
+  const order = mustOrder(v);
+  for (const n of v.nodes) s.push(nodeSvg(n, order.get(`n:${n.id}`)));
   for (const e of v.edges) {
-    if (!e.pill) continue;
-    const w = Math.ceil(cjkW(e.pill, 11)) + 12;
+    if (!hasLabel(e)) continue;
+    if (isBig(e)) { s.push(...labelSvg(e, order.get(`e:${e.id}`))); continue; }
+    const { w } = pillBox(e);
     const [px, py] = e.pillAt;
     s.push(`<rect class="pillbg" x="${px - w / 2}" y="${py - 9}" width="${w}" height="18" rx="9" fill="${SURFACE.pill}" stroke="${SURFACE.pillStroke}" stroke-width="0.8"/>`);
-    s.push(`<text class="lbl" x="${px}" y="${py + 4}" font-size="11" fill="${TEXT.sub}" text-anchor="middle">${esc(e.pill)}</text>`);
+    s.push(`<text class="lbl" x="${px}" y="${py + 4}" font-size="11" fill="${TEXT.sub}" text-anchor="middle">${esc(pillHead(e))}</text>`);
   }
   return s.join('\n');
 }
 
-export { FILL, STROKE, OVL, EDGE, NODE_TEXT, TEXT, SURFACE, FLOW_KINDS, esc, cjkW, textLayout, nodeSvg, viewSvg };
+export { FILL, STROKE, OVL, EDGE, PUSH, hasLabel, pillHead, pillBox, isBig, nodeLines, tagRect, eyeRect, EYE_ROOM, mustOrder, markLegend, NODE_TEXT, TEXT, SURFACE, FLOW_KINDS, esc, cjkW, textLayout, nodeSvg, viewSvg };
 
 // ---------- marker defs (single source; build-time closure in index.mjs:
 // every EDGE marker must resolve here — determinable face of check #8) ----------
@@ -358,7 +441,7 @@ export function pageHtml({ grid = 8, doc, views, sections, selfcheckNotes, viewe
 <body>
 ${DEFS}
 <h1>${doc.h1}</h1>
-<div class="legendbar">${doc.legendbar}</div>
+<div class="legendbar">${doc.legendbar}${markLegend(views)}</div>
 <header>${tabs}<span class="sp"></span><span id="geoStatus">幾何自檢：執行中…</span></header>
 ${panes}
 <main>

@@ -1,18 +1,16 @@
 // tools/archdiag/envelope.mjs — the archview profile of snapshot-envelope/1.
 // An audit view declares which subsystems/projects it covers and when its
-// content was last VERIFIED; system-hmi (emitters/archviews.py) reads these
-// declarations for archviews.coverage and archviews.freshness.
+// content was last VERIFIED. Its readers are this library (rebuild check m1.mjs, page
+// succession) and a session about to change the system; no status is collected from it.
 // Contract: tools/system-hmi/SNAPSHOT-ENVELOPE.md §4 (archview profile).
 //
 // Why verifiedAt and not ran_at: rebuilding a page (a library receipt
 // regression rebuilt every page on 2026-10-19) proves nothing about whether
-// the drawing still matches the system. So the envelope sets
-// watched_by: archviews.freshness and the age is judged on verified_at.
+// the drawing still matches the system, so a reader goes by verified_at.
 //
 // Why no rewrite when nothing changed: M1 receipt regression re-runs every
 // build and must leave the tree clean. An unchanged page with an unchanged
-// declaration leaves its envelope byte-identical (ran_at is informational
-// only under watched_by).
+// declaration leaves its envelope byte-identical (ran_at is informational).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,7 +19,6 @@ import { validateAnchorDecl } from './anchors.mjs';
 
 export const ENVELOPE = 'snapshot-envelope/1';
 export const PROFILE = 'archview/1';
-export const WATCHER = 'archviews.freshness';
 export const DEFAULT_MAX_VERIFY_AGE_DAYS = 60;   // initial value, proposal 2026-10-21 §4 (B2 calibrates)
 const RUNGS = ['R0', 'R1', 'R2'];
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
@@ -31,9 +28,9 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 // The audit view set's version has ONE copy: the `audit-view-set: N` line of
 // representation-models.md. A page records the version its coverage
 // declaration was checked against (archview.viewSet); older or absent is a note at
-// build and in archviews.freshness until the declaration is re-run.
+// build until the declaration is re-run.
 export const VIEW_SET_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)),
-  '../../skills/product-design-thinking/references/representation-models.md');
+  '../../skills/diagram-authoring/references/representation-models.md');
 const VIEW_SET_LINE = /^audit-view-set:\s*(\d+)\s*$/m;
 
 /** Current view-set version, or null when the defining file cannot be read. */
@@ -109,7 +106,7 @@ export function validateDeclaration(d) {
   if (d.supersedes !== undefined && !(Array.isArray(d.supersedes) && d.supersedes.length
       && d.supersedes.every((x) => typeof x === 'string' && SLUG.test(x))))
     p.push('archview.supersedes must be a non-empty list of envelope ids ([a-z0-9-], e.g. archview-<page>)');
-  // scope (2026-11-28): the repo paths this view describes; archviews.freshness counts the files changed
+  // scope (2026-11-28): the repo paths this view describes; kept for the reader: count the files changed
   // there since verified_at (info only).
   if (d.scope !== undefined) {
     const s = d.scope;
@@ -231,6 +228,22 @@ function readJson(p) {
 }
 
 /**
+ * Two page names can reduce to one envelope id (`a_b.html` / `a b.html`, or any two all-CJK names):
+ * the second build silently took over the first page's record (outside review A2, 2026-12-24). Another page
+ * that still sits in the folder owns the envelope -> throw. The other page gone = a rename, and this
+ * page takes the record over. build() calls this before it writes the page.
+ */
+export function checkOwner(outPath) {
+  const ep = envelopePath(outPath);
+  const prev = readJson(ep);
+  const owner = prev && typeof prev.output === 'string' ? path.basename(prev.output.replace(/\\/g, '/')) : null;
+  const me = path.basename(outPath);
+  if (owner && owner.toLowerCase() !== me.toLowerCase() && fs.existsSync(path.join(path.dirname(ep), owner)))
+    throw new Error(`ARCHVIEW FAILED: ${me} and ${owner} both use the envelope ${path.basename(ep)}, so one would erase the other's record; `
+      + 'give one of the pages a name that differs in a-z, 0-9 or "-"');
+}
+
+/**
  * Write (or keep) the archview envelope beside outPath.
  *  decl      — the declaration ({covers, verifiedAt, rung?, maxVerifyAgeDays?, title?, retired?}),
  *              or null to refresh an existing envelope's declaration as-is.
@@ -242,6 +255,7 @@ export function writeEnvelope({ outPath, decl, changed, title, producer, remedy,
   const ep = envelopePath(outPath);
   const prev = readJson(ep);
   if (!decl && !prev) return { path: ep, written: false, reason: 'undeclared' };
+  checkOwner(outPath);
   let av;
   let retired;
   let ttl;
@@ -286,7 +300,6 @@ export function writeEnvelope({ outPath, decl, changed, title, producer, remedy,
     data_cut_at: av.verified_at,
     fingerprint: 'none',
     max_age_s: null,
-    watched_by: WATCHER,
     ...(remedy ? { remedy } : {}),
     ...(retired ? { retired: true } : {}),
     ...(supersededBy ? { superseded_by: supersededBy } : {}),
@@ -298,7 +311,7 @@ export function writeEnvelope({ outPath, decl, changed, title, producer, remedy,
 }
 
 // `node envelope.mjs --selftest` — two-sided controls over a temp folder;
-// run by tools/system-hmi/controls.py (archviews: envelope writer selftest).
+// run by tools/system-hmi/controls.py (archview envelope writer selftest).
 async function selftest() {
   const os = await import('node:os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'archview-st-'));
@@ -321,8 +334,8 @@ async function selftest() {
     ok(r.written, 'first declared write');
     const first = fs.readFileSync(r.path, 'utf8');
     const env = JSON.parse(first);
-    ok(env.watched_by === WATCHER && env.max_age_s === null && env.archview.verified_at === '2026-10-01T00:00:00+08:00',
-      'envelope hands judgement to archviews.freshness and stores an aware verified_at');
+    ok(!('watched_by' in env) && env.max_age_s === null && env.archview.verified_at === '2026-10-01T00:00:00+08:00',
+      'envelope names no watcher and stores an aware verified_at');
     r = writeEnvelope({ outPath: out, decl: good, changed: false, title: 'fx', now: new Date(Date.now() + 9e6) });
     ok(!r.written && fs.readFileSync(r.path, 'utf8') === first, 'same page + same declaration -> byte-identical (M1 no-op)');
     r = writeEnvelope({ outPath: out, decl: null, changed: true, now: new Date(Date.now() + 9e6) });
@@ -461,6 +474,22 @@ async function selftest() {
     const { spawnSync } = await import('node:child_process');
     const idx = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'index.mjs'), '--selftest'], { encoding: 'utf8', timeout: 120000 });
     ok(idx.status === 0 && /SELFTEST PASS \(index\.mjs\)/.test(idx.stdout), `index.mjs --selftest (G11 preflight, G7 wiring) exit ${idx.status}: ${(idx.stdout || '').trim().split('\n').join(' | ')} ${(idx.stderr || '').trim().slice(0, 200)}`);
+    // outside review A2: two pages, one envelope id
+    const dirX = path.join(dir, 'clash');
+    fs.mkdirSync(dirX);
+    const page = (n) => { fs.writeFileSync(path.join(dirX, n + '.html'), n); return path.join(dirX, n + '.html'); };
+    for (const [a, b] of [['架構圖', '流程圖'], ['a_b', 'a b']]) {
+      const first = page(a);
+      const w = writeEnvelope({ outPath: first, decl: good, changed: true, title: a });
+      const held = fs.readFileSync(w.path, 'utf8');
+      let tx = '';
+      try { writeEnvelope({ outPath: page(b), decl: good, changed: true, title: b }); } catch (e) { tx = e.message; }
+      ok(tx.includes('both use the envelope') && fs.readFileSync(w.path, 'utf8') === held, `${a} / ${b}: the second page is refused and the first record kept`);
+      ok(!writeEnvelope({ outPath: first, decl: good, changed: false, title: a }).written, `${a} rebuilds on its own record as before`);
+      fs.unlinkSync(first);
+      ok(writeEnvelope({ outPath: path.join(dirX, b + '.html'), decl: good, changed: true, title: b }).written, `${a} gone (a rename): ${b} takes the record over`);
+      fs.unlinkSync(w.path);
+    }
     // recorded output path is part of the sameness check (feedback tool:archdiag); the control lives in its own file so it can run against an old build
     const outSt = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'envelope-output-selftest.mjs')], { encoding: 'utf8', timeout: 120000 });
     ok(outSt.status === 0 && /SELFTEST PASS \(envelope-output-selftest\.mjs\)/.test(outSt.stdout), `envelope-output-selftest.mjs exit ${outSt.status}: ${(outSt.stdout || '').trim().split('\n').filter((l) => l.startsWith('FAIL')).join(' | ')}`);

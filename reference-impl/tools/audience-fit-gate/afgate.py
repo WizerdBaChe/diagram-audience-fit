@@ -79,7 +79,34 @@ _SCRIPT = re.compile(r"<(script|style)\b.*?</\1>", re.S | re.I)
 _COMMENT = re.compile(r"<!--.*?-->", re.S)
 _TAG = re.compile(r"<[^>]+>")
 _FENCE = re.compile(r"```.*?```", re.S)
-_DATE = re.compile(_B + r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})" + _E + r"|(\d{4})年(\d{1,2})月(?:(\d{1,2})日)?")
+# Tags that start or end a block of text. Their place is kept as BLOCK, so "the block the marker
+# sits in" does not depend on where the file happens to break its lines (outside review B3). \x1f is
+# whitespace to \s and no line break to splitlines().
+BLOCK = "\x1f"
+_BLOCK_TAG = re.compile(r"</?(?:address|article|aside|blockquote|body|br|caption|dd|desc|details|div|dl|dt|fieldset"
+                        r"|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|svg"
+                        r"|table|tbody|td|text|tfoot|th|thead|title|tr|ul)\b", re.I)
+
+
+def _gap(m):
+    """What stands where markup stood: its line breaks (line numbers stay the file's), and BLOCK for a block tag."""
+    t = m.group(0)
+    return (BLOCK if _BLOCK_TAG.match(t) else " ") + "\n" * t.count("\n")
+
+
+def _strip_markup(raw):
+    return html.unescape(_TAG.sub(_gap, _COMMENT.sub(_gap, _SCRIPT.sub(_gap, raw))))
+
+
+def segments(text):
+    """(line, piece) for every line; an HTML line is cut again at its block tags."""
+    for no, raw in enumerate(text.split("\n"), 1):
+        for piece in raw.split(BLOCK):
+            yield no, piece
+# 2026.12.23 is a date only when month and day are possible ones and no further dotted part
+# follows, so 1.2.3 and 2026.13.40 stay numbers (outside review B5).
+_DATE = re.compile(_B + r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})" + _E + r"|(\d{4})年(\d{1,2})月(?:(\d{1,2})日)?"
+                   + "|" + _B + r"(?<!\.)(\d{4})\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])" + _E + r"(?!\.\d)")
 
 
 # ． folds between any two digits (91．4 mixes widths); ， only between full-width ones,
@@ -96,11 +123,11 @@ def fold_digits(text):
 
 
 def dates(text):
-    """Calendar dates in `text`, normalised to (y, m, d|0), any of the two formats."""
+    """Calendar dates in `text`, normalised to (y, m, d|0), any of the three formats."""
     out = set()
     for m in _DATE.finditer(fold_digits(text)):
         g = m.groups()
-        y, mo, d = (g[0], g[1], g[2]) if g[0] else (g[3], g[4], g[5] or "0")
+        y, mo, d = (g[0], g[1], g[2]) if g[0] else (g[3], g[4], g[5] or "0") if g[3] else (g[6], g[7], g[8])
         out.add((int(y), int(mo), int(d)))
     return out
 
@@ -113,12 +140,8 @@ def reader_text(path: Path) -> str:
     """
     raw = _read(path)
     if path.suffix.lower() in (".html", ".htm", ".svg"):
-        raw = _COMMENT.sub(" ", _SCRIPT.sub(" ", raw))
-        raw = _TAG.sub(" ", raw)
-        raw = html.unescape(raw)
-    else:
-        raw = _FENCE.sub(" ", raw)
-    return raw
+        return _strip_markup(raw)
+    return _FENCE.sub(_gap, raw)
 
 
 # ---------------------------------------------------------------- voice check
@@ -139,13 +162,17 @@ CLOSED = [
     ("sha", re.compile(_B + r"(?=[0-9]*[a-f])[0-9a-f]{8,64}" + _E
                        + "|" + _B + r"(?=[0-9A-F]*[A-F])(?=[A-F]*[0-9])[0-9A-F]{32,64}" + _E),
      "a hash identifies a build, not a fact the reader can check"),
-    ("run-id", re.compile(_B + r"RUN\s*=|" + _B + r"run[-_][0-9a-z]{4,}" + _E, re.I),
+    # a digit is required: run-time and run-length are words, run_9f3a11c2 is an id
+    ("run-id", re.compile(_B + r"RUN\s*=|" + _B + r"run[-_](?=[a-z]*\d)[0-9a-z]{4,}" + _E, re.I),
      "a run id belongs in the verify record, never on the reader's page"),
-    # public standards (ISO-100, RFC-793, IEC-61000) share the shape and are not gate ids
-    ("gate-id", re.compile(_B + r"INV-?\d+" + _E + "|" + _B + r"(?!(?:ISO|RFC|IEC|EN|USB|ANSI)-)[A-Z]{1,3}-\d{2,3}" + _E
-                           + "|" + _B + r"[SVGT]\d{1,2}\s+(?:PASS|FAIL|WARN)" + _E),
+    ("gate-id", re.compile(_B + r"INV-?\d+" + _E + "|" + _B + r"[SVGT]\d{1,2}\s+(?:PASS|FAIL|WARN)" + _E),
      "gate and invariant ids are the builder's vocabulary"),
 ]
+# One to three capitals, a dash and two or three digits is the shape of our ids (AP-74) and of ordinary
+# nouns (SHA-256, GPT-41, F-16, C-14): the string cannot tell them apart, so it is a WARN for a person,
+# not a FAIL (outside review B1, user ruling 2026-12-24). An exclusion list was tried and never ends; the six
+# standards bodies already on it stay, only to keep the list short.
+ID_LIKE = re.compile(_B + r"(?!(?:ISO|RFC|IEC|EN|USB|ANSI|INV)-)[A-Z]{1,3}-\d{2,3}" + _E)
 _URL = re.compile(r"https?://[!-~]+")  # ASCII only: a URL glued to Chinese text ends there
 _JS_PRODUCT = re.compile(r"(?:[A-Z][a-z0-9]*|three|d3|p5)\.js")  # Node.js, three.js, d3.js: names, not files
 # Open class: register, not fact. WARN -- a power_user audience legitimately
@@ -191,6 +218,13 @@ def check_voice(companion: Path, quiet=False, apparatus=APPARATUS):
                      "block and the 對照 table; this is addressed to the auditor")
                 if in_apparatus else why))
     main_text = text[:split]          # the apparatus zone speaks to the auditor
+    seen = {}
+    for m in ID_LIKE.finditer(main_text):
+        seen.setdefault(m.group(0), []).append(main_text.count("\n", 0, m.start()) + 1)
+    for hit, at in seen.items():
+        findings.append(dict(verdict="WARN", cls="id-like", hit=hit, line=at[0],
+                             why=f"appears {len(at)}x and has the shape of an internal id; if it is one, "
+                                 f"replace it with what it stands for; a standard or product name is fine"))
     for w in BUILDER_WORDS:
         n = len(_BUILDER_RE[w].findall(main_text))
         if n:
@@ -289,7 +323,9 @@ def check_values(original: Path, companion: Path, allow=None, quiet=False, appar
     bad = [p for p in (allow or []) if "=" not in p]
     if bad:
         raise InputError(f"--allow takes VALUE=REASON, got {bad[0]!r}")
-    allow = dict(p.split("=", 1) for p in (allow or []))
+    # 12345 and 12,345 (and full-width digits) are one number (outside review B4)
+    plain = lambda t: fold_digits(t).replace(",", "").strip()
+    allow = {plain(k): v for k, v in (p.split("=", 1) for p in (allow or []))}
     findings, certified, uncertified, by_transform = _early_marker(full, split), 0, 0, 0
     # dates are taken out of the number scan, so they get their own identity check
     odates = dates(otext)
@@ -311,9 +347,9 @@ def check_values(original: Path, companion: Path, allow=None, quiet=False, appar
         else:
             uncertified += 1
             continue                      # 1-2 digits: not certified, see the ruler
-        if tok in allow:
+        if plain(tok) in allow:
             findings.append(dict(verdict="INFO", cls="allowed", hit=tok, line=line,
-                                 why=f"ALLOW: {allow[tok]}"))
+                                 why=f"ALLOW: {allow[plain(tok)]}"))
             continue
         why = "identity of a date's year" if val in years else accounted(val, tok, pool)
         if why is None:
@@ -346,7 +382,7 @@ def check_limits(original: Path, companion: Path, quiet=False):
     otext, ctext = reader_text(original), reader_text(companion)
     clow = ctext.lower()
     findings = []
-    for raw in otext.splitlines():
+    for _, raw in segments(otext):
         line = raw.strip()
         if not line or not any(w.lower() in line.lower() for w in LIMIT_WORDS):
             continue
@@ -404,7 +440,7 @@ def check_scope(companion: Path, original: Path | None = None, quiet=False):
     Without one: UNDET, a list for the human pass. Never FAIL."""
     oset = set(universal_tokens(reader_text(original))) if original else None
     findings = []
-    for no, raw in enumerate(reader_text(companion).splitlines(), 1):
+    for no, raw in segments(reader_text(companion)):
         line = raw.strip()
         words = set(universal_tokens(line))
         if not words:
@@ -454,10 +490,13 @@ _PUNCT = re.compile(r"[\s「」『』（）()、，。：；！？“”\"'·—
 
 
 def _zone_split(text, apparatus=APPARATUS):
-    """Offset where the delivery apparatus begins (len(text) when there is none)."""
+    """Offset where the delivery apparatus begins (len(text) when there is none): the start of
+    the line that holds the first marker, or of its HTML block when that starts later (a page
+    written on one line). Never earlier than the line: a wrapper block opened far above the
+    marker would exempt the reader's text between them."""
     if apparatus:
         for m in apparatus.finditer(text):
-            return text.rfind("\n", 0, m.start()) + 1
+            return max(text.rfind(BLOCK, 0, m.start()), text.rfind("\n", 0, m.start())) + 1
     return len(text)
 
 
@@ -480,10 +519,9 @@ def prose_text(path: Path, apparatus=APPARATUS) -> str:
     """Reader main text WITHOUT the drawing: svg blocks removed, then as reader_text."""
     raw = _read(path)
     if path.suffix.lower() in (".html", ".htm"):
-        raw = _SVG.sub(" ", _COMMENT.sub(" ", _SCRIPT.sub(" ", raw)))
-        raw = html.unescape(_TAG.sub(" ", raw))
+        raw = _strip_markup(_SVG.sub(_gap, _COMMENT.sub(_gap, _SCRIPT.sub(_gap, raw))))
     else:
-        raw = _FENCE.sub(" ", raw)
+        raw = _FENCE.sub(_gap, raw)
     return _split_zone(raw, apparatus)
 
 
@@ -566,29 +604,77 @@ _TOTAL = re.compile(r"^\s*(?:合計|總計|小計|總和|共計|Σ|total|sum)" +
 
 
 class _TableParser(HTMLParser):
+    """Rows of every table. HTML lets </td>, </th>, </tr> be left out, so a new cell, row or the end
+    of the table closes what is open; a nested table gets its own frame; colspan pads the row."""
+
     def __init__(self):
         super().__init__()
-        self.tables, self._row, self._cell = [], None, None
+        self.tables, self._open = [], []             # _open: one frame per table being read
+
+    def _end_cell(self):
+        f = self._open[-1]
+        if f["cell"] is not None:
+            f["row"] += ["".join(f["cell"]).strip()] + [""] * (f["span"] - 1)
+            f["cell"] = None
+
+    def _end_row(self):
+        f = self._open[-1]
+        if f["row"] is not None:
+            self._end_cell()
+            f["rows"].append(f["row"])
+            f["row"] = None
+
+    def _end_table(self):
+        self._end_row()
+        self.tables.append(self._open.pop()["rows"])
 
     def handle_starttag(self, tag, attrs):
         if tag == "table":
-            self.tables.append([])
-        elif tag == "tr" and self.tables:
-            self._row = []
-        elif tag in ("td", "th") and self._row is not None:
-            self._cell = []
+            self._open.append(dict(rows=[], row=None, cell=None, span=1))
+        elif not self._open:
+            return
+        elif tag in ("tr", "thead", "tbody", "tfoot"):
+            self._end_row()
+            if tag == "tr":
+                self._open[-1]["row"] = []
+        elif tag in ("td", "th"):
+            f = self._open[-1]
+            if f["row"] is None:
+                f["row"] = []
+            self._end_cell()
+            span = dict(attrs).get("colspan") or ""
+            f["cell"], f["span"] = [], min(int(span), 50) if span.isdigit() and int(span) else 1
 
     def handle_endtag(self, tag):
-        if tag in ("td", "th") and self._cell is not None:
-            self._row.append("".join(self._cell).strip())
-            self._cell = None
-        elif tag == "tr" and self._row is not None:
-            self.tables[-1].append(self._row)
-            self._row = None
+        if not self._open:
+            return
+        if tag in ("td", "th"):
+            self._end_cell()
+        elif tag in ("tr", "thead", "tbody", "tfoot"):
+            self._end_row()
+        elif tag == "table":
+            self._end_table()
 
     def handle_data(self, data):
-        if self._cell is not None:
-            self._cell.append(data)
+        if self._open and self._open[-1]["cell"] is not None:
+            self._open[-1]["cell"].append(data)
+
+    def close(self):
+        super().close()
+        while self._open:
+            self._end_table()
+
+
+_DELIM = re.compile(r":?-+:?")
+
+
+def _md_cells(line):
+    """Cells of a Markdown table line. At most ONE outer pipe is dropped on each side (`||3|` keeps its
+    empty first cell); emphasis is not content, a bold 「**合計**」 row is still a total."""
+    s = line.strip()
+    s = s[1:] if s.startswith("|") else s
+    s = s[:-1] if s.endswith("|") and not s.endswith("\\|") else s
+    return [re.sub(r"\*\*|__|`", "", c).strip() for c in re.split(r"(?<!\\)\|", s)]
 
 
 def tables_of(path: Path):
@@ -596,19 +682,26 @@ def tables_of(path: Path):
     if path.suffix.lower() in (".html", ".htm"):
         p = _TableParser()
         p.feed(_COMMENT.sub(" ", _SCRIPT.sub(" ", raw)))
+        p.close()
         return [t for t in p.tables if len(t) >= 3]
-    tables, cur = [], []
-    for line in raw.splitlines() + [""]:
+    # Two ways in: a header line with its delimiter line under it (GFM: outer pipes optional, one dash
+    # is enough), or a run of lines that all start and end with a pipe.
+    lines, tables, cur, gfm = raw.splitlines() + [""], [], [], False
+    for i, line in enumerate(lines):
         s = line.strip()
-        if s.startswith("|") and s.endswith("|"):
-            # emphasis markup is not content: a bold 「**合計**」 row is still a total
-            cells = [re.sub(r"\*\*|__|`", "", c).strip() for c in s.strip("|").split("|")]
-            if not all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+        cells = _md_cells(s) if "|" in s else []
+        delim = bool(cells) and all(_DELIM.fullmatch(c) for c in cells)
+        nxt = lines[i + 1].strip() if i + 1 < len(lines) else ""
+        head = bool(cells) and not delim and "|" in nxt and len(_md_cells(nxt)) == len(cells) \
+            and all(_DELIM.fullmatch(c) for c in _md_cells(nxt))
+        if cells and (gfm or head or (s.startswith("|") and s.endswith("|"))):
+            gfm = gfm or head
+            if not delim:
                 cur.append(cells)
         elif cur:
             if len(cur) >= 3:
                 tables.append(cur)
-            cur = []
+            cur, gfm = [], False
     return tables
 
 
@@ -625,16 +718,25 @@ def _cell_num(cell):
 
 def check_sums(companion: Path, quiet=False):
     """B-15: a row labelled 合計/總計/小計/total whose numeric cell differs from
-    the sum of the rows above it (since the header or the previous total). WARN —
-    a total row may be meant as something other than a plain sum."""
+    the sum of the rows above it (since the header or the previous total; a total
+    that stands right under a total adds up the totals above it). WARN —
+    a total row may be meant as something other than a plain sum. A total row with a
+    number in it of which NO cell could be recomputed WARNs too: "0 checked" used to
+    read as clean (outside review B2)."""
     findings, checked = [], 0
     for ti, rows in enumerate(tables_of(companion), 1):
-        start = 1                                    # row 0 is the header
+        start, subs = 1, []                          # row 0 is the header; subs = totals not yet added up
+        rows = rows[:1] + [r for r in rows[1:] if any(c.strip() for c in r)]     # a blank spacer row is no row
         for ri, row in enumerate(rows):
             if ri == 0 or not row or not _TOTAL.match(row[0]):
                 continue
             block = rows[start:ri]
             start = ri + 1
+            if block:
+                subs.append(row)
+            else:                                    # 小計, 小計, 合計: the grand total of the subtotals
+                block, subs = subs, []
+            before = checked
             for ci in range(1, len(row)):
                 tot = _cell_num(row[ci])
                 vals = [_cell_num(r[ci]) if ci < len(r) else None for r in block]
@@ -665,6 +767,12 @@ def check_sums(companion: Path, quiet=False):
                                          hit=f"table {ti} 「{row[0]}」/「{head}」: {row[ci]}",
                                          why=f"the {len(vals)} rows above add up to {s:g}; if the "
                                              f"row is a plain total, one of them is wrong"))
+            numeric = [c for c in row[1:] if _cell_num(c)]
+            if numeric and checked == before:
+                findings.append(dict(verdict="WARN", cls="sum-unread", line=0,
+                                     hit=f"table {ti} 「{row[0]}」: {' / '.join(numeric)[:60]}",
+                                     why="no cell of this total row could be recomputed (a row above has no "
+                                         "number in that column, or none stands above it): add it up by hand"))
     if not quiet:
         _print(companion, findings,
                f"{checked} total cells recomputed against the rows above them. SCREEN: a total "
@@ -688,7 +796,7 @@ def check_style(companion: Path, quiet=False, apparatus=APPARATUS):
     line = 1
     # `·` joins status fragments on owner views (本輪核對： A · B · C); each
     # fragment is its own statement (2026-10-23 read of 6 accepted views)
-    for chunk in re.split(r"(?<=[。！？；\n·])", text):
+    for chunk in re.split(r"(?<=[。！？；\n\x1f·])", text):
         cur_line = line
         line += chunk.count("\n")
         s = chunk.strip()
@@ -723,7 +831,7 @@ def _print(target, findings, ruler):
     print(f"target: {target.name}")
     for f in findings:
         loc = f":{f['line']}" if f["line"] else ""
-        print(f"  [{f['verdict']:<5}] {f['cls']:<13} {f['hit']}{loc}\n           {f['why']}")
+        print(f"  [{f['verdict']:<5}] {f['cls']:<13} {f['hit'].replace(BLOCK, ' ')}{loc}\n           {f['why']}")
     counts = {k: sum(1 for f in findings if f["verdict"] == k)
               for k in ("FAIL", "WARN", "INFO", "UNDET")}
     print(f"  ruler: {ruler}")
@@ -985,7 +1093,69 @@ def selftest():
     lib_js = check_voice(_tmpfile(tmp, "lib_js.md", "# x\n\n圖用 three.js 與 d3.js 畫。\n"), quiet=True)
     plural = check_voice(_tmpfile(tmp, "plural.md", "# x\n\n這些 hooks 會自動跑。\n"), quiet=True)
 
+    # --- outside review (2026-12-24): one block per defect, each with its other side
+    def cls_of(name, body, check=check_voice, **kw):
+        return [(f["verdict"], f["cls"], f["hit"], f["line"]) for f in check(_tmpfile(tmp, name, body), quiet=True, **kw)]
+
+    def word(w):
+        got = [x[:2] for x in cls_of("b1.md", f"# x\n\n這裡提到 {w} 這個詞。\n")]
+        return got[0] if got else None
+    b1 = {w: word(w) for w in ("SHA-256", "GPT-41", "F-16", "C-14", "AP-74", "INV-17", "INV17", "run-time", "run_probe",
+                               "run_9f3a11c2", "ISO-100", "A4-200")}
+    md = "| 項目 | 數量 |\n{}\n| 甲 | 3 |\n| 乙 | 4 |\n| 合計 | {} |\n"
+    rows = [("項目", "數量"), ("甲", 3), ("乙", 4)]
+    shapes = {
+        "one dash": lambda t: ("b2.md", md.format("|-|-|", t)),
+        "no outer pipes": lambda t: ("b2.md", f"前文\n\n項目 | 數量\n--- | ---\n甲 | 3\n乙 | 4\n合計 | {t}\n\n後文\n"),
+        "aligned": lambda t: ("b2.md", md.format("|:-|-:|", t)),
+        "html, end tags left out": lambda t: ("b2.html", "<table>" + "".join(f"<tr><td>{a}<td>{b}" for a, b in rows + [("合計", t)]) + "</table>"),
+        "html, table never closed": lambda t: ("b2.html", "<table>" + "".join(f"<tr><td>{a}<td>{b}" for a, b in rows + [("合計", t)])),
+        "html, colspan on the label": lambda t: ("b2.html", "<table><tr><th>a<th>b<th>c<tr><td>甲<td>x<td>3<tr><td>乙<td>y<td>4"
+                                                 f"<tr><td colspan=2>合計<td>{t}</table>"),
+        "html, a table inside a cell": lambda t: ("b2.html", "<table><tr><td>項目<td>數量<tr><td>甲<table><tr><td>9<td>9</table><td>3"
+                                                  f"<tr><td>乙<td>4<tr><td>合計<td>{t}</table>"),
+    }
+    b2 = {k: ([x[1] for x in cls_of(*f(9), check=check_sums)], [x[1] for x in cls_of(*f(7), check=check_sums)]) for k, f in shapes.items()}
+    unread = cls_of("b2u.md", "| 項目 | 數量 |\n|---|---|\n| 甲 | 3 |\n| 乙 | — |\n| 合計 | 9 |\n", check=check_sums)
+    no_num = cls_of("b2n.md", "| 項目 | 說明 |\n|---|---|\n| 甲 | 好 |\n| 乙 | 壞 |\n| 合計 | — |\n", check=check_sums)
+    pipes = tables_of(_tmpfile(tmp, "b2p.md", "用 a | b 串起來\n\n下一段 c | d\n---\n"))
+    parts = ["<p>開頭說明，共 12 PASS。</p>", "<p>依 INV-17 處理。</p>", "<p>中段的一般文字，補一些長度讓標記落在後半。</p>" * 3,
+             "<p>出處與<b>基準</b>：範例 sha 4c1d9ba77e0f1122</p>".replace("<b>基準</b>", "基準")]
+    b3_one = [x[:3] for x in cls_of("b3.html", "".join(parts))]
+    b3_many = [x[:3] for x in cls_of("b3.html", "\n".join(parts))]
+    b3_scope = [x[2] for x in cls_of("b3s.html", "<p>每次都跑。</p><p>沒有量詞。</p>", check=check_scope)]
+    wrap = "<div>\n命中率 91.4%，見 tools/xi_scan.py。\n出處與基準：範例\n</div>\n"
+    b3_wrap = [x[:2] for x in cls_of("b3w.html", wrap)], [f["hit"] for f in check_values(
+        files["original.md"], _tmpfile(tmp, "b3v.html", wrap), quiet=True) if f["verdict"] == "FAIL"]
+    grand = "| 項目 | 數量 |\n|---|---|\n| 甲 | 3 |\n| 小計 | 3 |\n| | |\n| 乙 | 4 |\n| 小計 | 4 |\n| 合計 | {} |\n"
+    b2_grand = [[x[1] for x in cls_of("b2g.md", grand.format(t), check=check_sums)] for t in (7, 9)]
+    allow_v = {a: [f["verdict"] for f in check_values(files["original.md"], _tmpfile(tmp, "b4.md", f"# x\n\n共 {n} 筆。\n"), allow=[a + "=r"], quiet=True)]
+               for a, n in (("12345", "12,345"), ("12,345", "12345"), ("12346", "12,345"))}
+    b6 = cls_of("b6.html", "<html>\n<style>\n.a{}\n</style>\n<!-- a\nb -->\n<body\n class='x'>\n<p>依 INV-17 處理。</p>\n")
+    b6_md = cls_of("b6.md", "# x\n\n```\na\nb\n```\n\n依 INV-17 處理。\n")
+
     checks = [
+        ("outside review B1: a noun of the id shape WARNs (SHA-256, GPT-41, F-16, C-14, AP-74); INV-17 and a run id with a digit still FAIL; "
+         "run-time, run_probe, ISO-100, A4-200 are nothing",
+         b1 == {**{w: ("WARN", "id-like") for w in ("SHA-256", "GPT-41", "F-16", "C-14", "AP-74")},
+                **{w: ("FAIL", "gate-id") for w in ("INV-17", "INV17")}, "run_9f3a11c2": ("FAIL", "run-id"),
+                **{w: None for w in ("run-time", "run_probe", "ISO-100", "A4-200")}}),
+        *[(f"outside review B2: {k}: 3 + 4 written as 9 is caught, written as 7 is quiet", b2[k] == (["sum"], [])) for k in b2],
+        ("outside review B2: a total row none of whose numbers could be recomputed WARNs; one with no number does not; "
+         "pipes in running text are no table",
+         [x[:2] for x in unread] == [("WARN", "sum-unread")] and no_num == [] and pipes == []),
+        ("outside review B3: a page on one line gives the findings of the same page on many lines (INV-17 and 12 PASS FAIL, the footer's sha is INFO)",
+         b3_one == b3_many and sorted(x[:2] for x in b3_one) == [("FAIL", "gate-id"), ("FAIL", "pass-count"), ("INFO", "sha")]
+         and b3_scope == ["每次都跑。"]),
+        ("outside review B3: a wrapper block opened above the footer does not exempt the reader's lines before it",
+         b3_wrap[0] == [("FAIL", "path")] and [h[:4] for h in b3_wrap[1]] == ["91.4"]),
+        ("outside review B2: 小計 3, a spacer row, 小計 4, 合計: 7 is quiet, 9 is caught", b2_grand == [[], ["sum"]]),
+        ("outside review B4: --allow 12345 covers 12,345 and the other way round; 12346 does not",
+         allow_v == {"12345": ["INFO"], "12,345": ["INFO"], "12346": ["FAIL"]}),
+        ("outside review B5: 2026.12.23 is a date, 2026.13.40, 1.2.3 and 2026.12.23.4 are not",
+         dates("基準日2026.12.23。") == {(2026, 12, 23)} and dates("2026.13.40 1.2.3 2026.12.23.4") == set()),
+        ("outside review B6: line numbers are the file's, past a style block, a comment, a tag over two lines (9) and a code fence (8)",
+         [x[3] for x in b6] == [9] and [x[3] for x in b6_md] == [8]),
         ("values known-false stays clean (33.6% is a named transform of 1.336)",
          not fails("values/known-false")),
         ("values known-true caught (91.4 explained by nothing)",

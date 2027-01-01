@@ -18,10 +18,10 @@
 // the head model wins for reporting).
 
 const GEO_NODE = ['x', 'y', 'w', 'h'];
-const SEM_NODE = ['kind', 't', 'l', 'ov'];
+const SEM_NODE = ['kind', 't', 'l', 'ov', 'must', 'seen'];
 const PROV = ['ev'];
 const GEO_EDGE = ['pts', 'pillAt'];
-const SEM_EDGE = ['type', 'from', 'to', 'pill', 'fromSide', 'toSide', 'fromComp', 'selfLoop'];
+const SEM_EDGE = ['type', 'from', 'to', 'pill', 'push', 'carries', 'times', 'why', 'must', 'fromSide', 'toSide', 'fromComp', 'selfLoop'];
 
 const J = (v) => JSON.stringify(v === undefined ? null : v);
 
@@ -55,7 +55,7 @@ export function diffViews(baseViews, headViews) {
     const bv = base.get(hv.id);
     if (!bv) { views.push({ id: hv.id, viewAdded: true }); continue; }
     const nodes = diffCollection(bv.nodes, hv.nodes, GEO_NODE, SEM_NODE, PROV);
-    const containers = diffCollection(bv.containers, hv.containers, [...GEO_NODE, 'title'], []);
+    const containers = diffCollection(bv.containers, hv.containers, GEO_NODE, ['title', 'role']);
     const edges = diffCollection(bv.edges, hv.edges, GEO_EDGE, SEM_EDGE, PROV);
     // absent-type edges are contractual NON-dependencies — count them apart
     // so "+N edges" never inflates with declared non-edges (F2 B-9 rule)
@@ -87,6 +87,9 @@ export function diffViews(baseViews, headViews) {
       addedAbsent: sum((v) => v.edges?.addedAbsent.length),
       removedEdges: sum((v) => v.edges?.removed.length),
       changedEdges: sum((v) => v.edges?.changed.length),
+      addedContainers: sum((v) => v.containers?.added.length),
+      removedContainers: sum((v) => v.containers?.removed.length),
+      changedContainers: sum((v) => v.containers?.changed.length),
       // fact vs provenance vs layout, counted apart (B-11): an element counts
       // once, in the strongest class it moved in (semantic > provenance > geometry)
       factChanged: sum((v) => [...(v.nodes?.changed || []), ...(v.edges?.changed || [])].filter((c) => c.semantic.length).length),
@@ -130,14 +133,21 @@ export function deltaTableRows(delta) {
     if (v.edges.addedAbsent.length) rows.push([v.id, `absent (non-dependency) +${v.edges.addedAbsent.length}`, ids(v.edges.addedAbsent)]);
     if (v.edges.removed.length) rows.push([v.id, `edges -${v.edges.removed.length}`, ids(v.edges.removed)]);
     for (const c of v.edges.changed) rows.push([v.id, `edge changed (${[...c.semantic, ...c.provenance.map((p) => p + '†'), ...c.geometry.map((g) => g + '*')].join(',')})`, c.id]);
+    // containers (outside review A4, 2026-12-24): they were compared and never printed
+    if (v.containers.added.length) rows.push([v.id, `containers +${v.containers.added.length}`, ids(v.containers.added)]);
+    if (v.containers.removed.length) rows.push([v.id, `containers -${v.containers.removed.length}`, ids(v.containers.removed)]);
+    for (const c of v.containers.changed) rows.push([v.id, `container changed (${[...c.semantic, ...c.geometry.map((g) => g + '*')].join(',')})`, c.id]);
     if (v.viewMeta.length) rows.push([v.id, `view meta changed`, v.viewMeta.join('、')]);
   }
   const t = delta.totals;
   // The provenance clause appears only when a provenance change exists, so a
   // delta without one emits the same bytes as before B-11 (M1).
   const prov = t.provenanceOnly ? `; provenance-only ~${t.provenanceOnly}` : '';
+  // Same rule for containers: no container change, no extra bytes.
+  const box = t.addedContainers || t.removedContainers || t.changedContainers
+    ? `; containers +${t.addedContainers}/-${t.removedContainers}/~${t.changedContainers}` : '';
   const note = t.provenanceOnly ? 'geometry-only changes are marked with *, provenance (evidence anchor) with †' : 'geometry-only changes are marked with *';
-  rows.push(['Σ', `nodes +${t.addedNodes}/-${t.removedNodes}/~${t.changedNodes}; edges +${t.addedEdges}/-${t.removedEdges}/~${t.changedEdges}; absent +${t.addedAbsent}${prov}`, note]);
+  rows.push(['Σ', `nodes +${t.addedNodes}/-${t.removedNodes}/~${t.changedNodes}; edges +${t.addedEdges}/-${t.removedEdges}/~${t.changedEdges}; absent +${t.addedAbsent}${prov}${box}`, note]);
   return rows;
 }
 
@@ -145,4 +155,29 @@ export function deltaMarkdown(delta) {
   const lines = ['| view | delta | elements |', '|---|---|---|'];
   for (const r of deltaTableRows(delta)) lines.push(`| ${r[0]} | ${r[1]} | ${r[2]} |`);
   return lines.join('\n');
+}
+
+// `node delta.mjs --selftest` — container changes reach the table (outside review A4), and a delta without one keeps its bytes.
+function selftest() {
+  const box = (id, title, extra = {}) => ({ id, x: 0, y: 0, w: 80, h: 80, title, ...extra });
+  const v = (containers, t = 'n') => [{ id: 'v', title: 'v', nodes: [{ id: 'n', x: 0, y: 0, w: 8, h: 8, t }], edges: [], containers }];
+  const rows = (a, b) => deltaTableRows(diffViews(a, b)).map((r) => r.join(' | '));
+  const cases = [
+    ['renamed + added', rows(v([box('c', 'Old')]), v([box('c', 'New'), box('c2', 'two')])),
+      ['v | containers +1 | c2', 'v | container changed (title) | c', 'Σ | nodes +0/-0/~0; edges +0/-0/~0; absent +0; containers +1/-0/~1 | geometry-only changes are marked with *']],
+    ['removed', rows(v([box('c', 'Old')]), v([])),
+      ['v | containers -1 | c', 'Σ | nodes +0/-0/~0; edges +0/-0/~0; absent +0; containers +0/-1/~0 | geometry-only changes are marked with *']],
+    ['moved + role', rows(v([box('c', 'Old')]), v([box('c', 'Old', { x: 8, role: 'lane' })])),
+      ['v | container changed (role,x*) | c', 'Σ | nodes +0/-0/~0; edges +0/-0/~0; absent +0; containers +0/-0/~1 | geometry-only changes are marked with *']],
+    ['only a node changed: the bytes of before', rows(v([box('c', 'Old')]), v([box('c', 'Old')], 'm')),
+      ['v | node changed (t) | n', 'Σ | nodes +0/-0/~1; edges +0/-0/~0; absent +0 | geometry-only changes are marked with *']],
+  ];
+  let bad = 0;
+  for (const [name, got, want] of cases) { const pass = JSON.stringify(got) === JSON.stringify(want); if (!pass) bad++; console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${pass ? '' : ' ' + JSON.stringify(got)}`); }
+  console.log(`delta selftest: ${cases.length - bad}/${cases.length}`);
+  return bad ? 2 : 0;
+}
+if (typeof process !== 'undefined' && process.argv[1] && process.argv.includes('--selftest')) {
+  const { fileURLToPath } = await import('node:url');
+  if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(selftest());
 }

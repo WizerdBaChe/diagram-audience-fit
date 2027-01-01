@@ -18,6 +18,7 @@
 //   non-machine part (an abbreviation such as `GL:fetch`, `CP`)   → reported, never FAIL
 //   absolute path outside root                                    → reported, never FAIL
 //   bare name with no directory, not at the root at the pin      → reported, never FAIL
+//   digits after the path that look like a line number but were not read → reported as unread
 //   path absent at the pin that git ignores (telemetry, synced)   → reported as untracked
 //     (the ignore test reads the working tree's ignore rules)
 //   file changed between `at` and HEAD                            → drift WARN
@@ -32,17 +33,44 @@ const SHA40 = /^[0-9a-f]{40}$/;
 // A path token: a Windows drive path, or a token with a slash or a file
 // extension — but never an abbreviation prefix such as `RD:` / `GL:`.
 const ABBREV = /^[A-Z]{1,4}[A-Za-z]?:(?![\\/])/;
-const RANGE_L = /^L(\d+(?:\s*[-–]\s*\d+)?(?:\s*,\s*\d+(?:\s*[-–]\s*\d+)?)*)\b/;
-const RANGE_C = /^:(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)\b/;
+// One reader for both range forms, `:10-20,30` and `L10-20, 30` (outside review A3, 2026-12-24: two
+// patterns read them differently, so `:10, 30`, `:10–30` and `L10-20, L30` lost their second
+// range and it was never checked). Any dash, spaces, and a repeated `L` are accepted; a long dash
+// with spaces around it is a range only when nothing follows (`10 — 30`): `L10 — 3 calls` is a note, reported.
+const DASH = '[-–—]';
+const END = '(?!\\w|\\.\\w)';   // a number ends here; a period that closes a sentence does not hide it
+const ITEM = new RegExp(`^\\s*L?(\\d+)(?:(?:\\s*[-–]\\s*|—|\\s*—\\s*(?=L?\\d+\\s*(?:$|[,;])))L?(\\d+))?${END}`);
+// What still looks like a line number after the ranges: reported as `unread`, never silent.
+const UNREAD = new RegExp(`(?:\\bL|[:,]\\s*L?|\\d\\s*${DASH}\\s*L?)\\d+${END}`, 'g');
+const UNREAD_NEXT = new RegExp(`^\\s*(?:[，、~～]|${DASH})\\s*L?\\d+${END}`);   // right after a range that was read
+const DATES = /\d{4}[-/.]\d{1,2}(?:[-/.]\d{1,2})?(?!\w)/g;                        // in a note, not a range
 
-function parseRanges(s) {
-  return s.split(',').map((x) => x.trim()).filter(Boolean).map((x) => {
-    const [a, b] = x.split(/\s*[-–]\s*/).map(Number);
-    return [a, b === undefined ? a : b];
-  });
+/** Read ranges at the start of `s` (`:…` or `L…`). Returns {ranges, soft, rest}; soft[i] = the
+ *  item could also be the start of a note (`:10, 300 rows`, `L10, 30行`), so it may warn but not fail. */
+function readRanges(s) {
+  const lead = /^\s*(?::\s*(?=L?\d)|(?=L\d))/.exec(s);
+  if (!lead) return { ranges: [], soft: [], rest: s };
+  const colon = lead[0].includes(':');
+  let rest = s.slice(lead[0].length);
+  const ranges = [], soft = [];
+  for (let sep = ''; ;) {
+    let m = ITEM.exec(rest);
+    // the match ran into a date: `54, 2026-11-01` has no further range, `999 - 2026-11-01 ruled` is line 999
+    if (m && /^-\d/.test(rest.slice(m[0].length))) m = /^\s*\d{4}-/.test(rest) ? null : /^\s*L?(\d+)/.exec(rest);
+    if (!m) { rest = sep + rest; break; }
+    ranges.push([Number(m[1]), Number(m[2] === undefined ? m[1] : m[2])]);
+    const after = rest.slice(m[0].length);
+    soft.push(ranges.length > 1 && !/^\s*L/.test(rest) && ((colon && /^\s/.test(rest) && /^\s+[^\s\d,;(（)）[\]–—-]/.test(after))
+      || /^[\u3400-\u9fff]/.test(after)));
+    const c = /^\s*,/.exec(after);
+    if (!c) { rest = after; break; }
+    sep = c[0];
+    rest = after.slice(sep.length);
+  }
+  return { ranges, soft, rest };
 }
 
-/** Split one `ev` string into parts: {raw, path, ranges} or {raw, nonMachine:true}. */
+/** Split one `ev` string into parts: {raw, path, ranges, soft?, unread?} or {raw, nonMachine:true}. */
 export function parseEv(ev) {
   const out = [];
   for (const raw0 of String(ev).split(';')) {
@@ -64,12 +92,11 @@ export function parseEv(ev) {
       const looksPath = /[\\/]/.test(tok) || /\.[A-Za-z0-9]{1,6}$/.test(tok);
       if (!looksPath) { out.push({ raw, nonMachine: true }); continue; }
     }
-    let ranges = [];
-    const rc = RANGE_C.exec(rest);
-    if (rc) { ranges = parseRanges(rc[1]); rest = rest.slice(rc[0].length); }
-    const rl = RANGE_L.exec(rest.trimStart());
-    if (!rc && rl) ranges = parseRanges(rl[1]);
-    out.push({ raw, path: tok.replace(/\\/g, '/'), ranges });
+    const { ranges, soft, rest: note } = readRanges(rest);
+    const next = ranges.length ? note.match(UNREAD_NEXT) : null;
+    const found = [...(next || []), ...((next ? note.slice(next[0].length) : note).replace(DATES, ' ').match(UNREAD) || [])];
+    const unread = found.length ? found.map((x) => x.trim()) : null;
+    out.push({ raw, path: tok.replace(/\\/g, '/'), ranges, ...(soft.some(Boolean) ? { soft } : {}), ...(unread ? { unread } : {}) });
   }
   return out;
 }
@@ -99,7 +126,7 @@ export function validateAnchorDecl(a) {
 
 /**
  * Resolve every machine-form anchor of every node/edge at the pinned commit.
- * Returns {failures, nonMachine, outsideRoot, drift, resolved, total, summary}.
+ * Returns {failures, nonMachine, outsideRoot, untracked, unread, drift, resolved, total, summary}.
  * Throws only when the pin itself cannot be read (root not a repo, unknown sha).
  */
 export function resolveAnchors(views, decl) {
@@ -127,7 +154,7 @@ export function resolveAnchors(views, decl) {
   const ignored = (rel) => {
     try { git(root, ['check-ignore', '-q', '--', rel]); return true; } catch { return false; }
   };
-  const failures = [], nonMachine = [], outsideRoot = [], untracked = [];
+  const failures = [], nonMachine = [], outsideRoot = [], untracked = [], unread = [];
   let resolved = 0, total = 0;
   for (const v of views || []) {
     for (const [kind, list] of [['node', v.nodes], ['edge', v.edges]]) {
@@ -137,6 +164,7 @@ export function resolveAnchors(views, decl) {
           total++;
           const subject = `${v.id}/${kind}:${el.id}`;
           if (part.nonMachine) { nonMachine.push({ subject, raw: part.raw }); continue; }
+          if (part.unread) unread.push({ subject, raw: part.raw, digits: part.unread });
           let rel = part.path;
           if (/^[A-Za-z]:\//.test(rel) || rel.startsWith('/')) {
             const abs = path.resolve(rel).replace(/\\/g, '/');
@@ -164,7 +192,10 @@ export function resolveAnchors(views, decl) {
               supportedFixes: ['point the range at a file inside that directory'] });
             continue;
           }
-          const bad = part.ranges.filter(([a, b]) => a < 1 || b < a || b > info.lines);
+          const wrong = ([a, b]) => a < 1 || b < a || b > info.lines;
+          const maybe = part.ranges.filter((r, i) => part.soft?.[i] && wrong(r));
+          if (maybe.length) unread.push({ subject, raw: part.raw, digits: maybe.map((r) => String(r[0])) });
+          const bad = part.ranges.filter((r, i) => !part.soft?.[i] && wrong(r));
           if (bad.length) {
             failures.push({ code: 'anchor-out-of-range', subject, evidence: { anchor: part.raw, path: rel, lines: info.lines, ranges: bad.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)) },
               supportedFixes: [`re-read ${rel} at the pin and correct the range (file has ${info.lines} lines)`, 'move the pin if the range was taken at a later commit'] });
@@ -187,7 +218,7 @@ export function resolveAnchors(views, decl) {
   }
   drift.sort();
   return {
-    failures, nonMachine, outsideRoot, untracked, drift, resolved, total,
+    failures, nonMachine, outsideRoot, untracked, unread, drift, resolved, total,
     summary: { root: rootPosix, at, resolved, non_machine: nonMachine.length, untracked: untracked.length, outside_root: outsideRoot.length },
   };
 }
@@ -223,6 +254,21 @@ async function selftest() {
     ok(p[4].ranges.map((r) => r.join('-')).join() === '3-3,5-6', 'parse ":3,5-6"');
     ok(p[6].path === 'D:/w/f.py' && p[6].ranges[0][0] === 2, 'parse a drive path');
 
+    // both range forms go through one reader (outside review A3); asserted value = the ranges themselves
+    const R = (s) => (parseEv(s)[0].ranges || []).map((r) => r.join('-')).join();
+    for (const [s, want] of [['a/b.js:10,30', '10-10,30-30'], ['a/b.js:10, 30', '10-10,30-30'], ['a/b.js:10-30', '10-30'], ['a/b.js:10–30', '10-30'],
+      ['a/b.js:10 — 30', '10-30'], ['a/b.js L10-20, 30', '10-20,30-30'], ['a/b.js L10-20, L30', '10-20,30-30'], ['a/b.js:L10-L20', '10-20'],
+      ['a/b.js:10 (3 rows)', '10-10'], ['a/b.js L5 v2.1 note', '5-5'], ['a/b.js 30 rows', ''],
+      // a period that ends a sentence hides no number; a date and a sentence dash are no range
+      ['a/b.js L10-999.', '10-999'], ['a/b.js L999.', '999-999'], ['a/b.js:3,999.', '3-3,999-999'], ['a/b.js L5.2', ''],
+      ['a/b.js:54, 2026-11-01 ruled', '54-54'], ['a/b.js:99 - 2026-11-01 ruled', '99-99'], ['a/b.js L9-12, 99 – 2026-11-01', '9-12,99-99'],
+      ['a/b.js L10 — 3 處呼叫', '10-10'], ['a/b.js L10—12', '10-12']])
+      ok(R(s) === want, `ranges of "${s}": want ${want}, read ${R(s)}`);
+    const U = (s) => (parseEv(s)[0].unread || []).join('|');
+    for (const [s, want] of [['a/b.js:10 (3 rows)', ''], ['a/b.js L5 since 2026', ''], ['a/b.js:10 and L30', 'L30'], ['a/b.js fn x, 40', ', 40'], ['a/b.js:10,30', ''],
+      ['a/b.js:54, 2026-11-01 ruled', ''], ['a/b.js L5 (2026-12-01)', ''], ['a/b.js L10 — 3 處呼叫', '— 3'], ['a/b.js L10、20', '、20'], ['a/b.js L10~20 note', '~20']])
+      ok(U(s) === want, `unread digits of "${s}": want "${want}", got "${U(s)}"`);
+
     // known-false: good anchors resolve, nothing fails
     // real formats measured on hook-spine / rules-skills-reach (2026-10-23)
     const q = parseEv('MOD model-cap-mod register.ts L84-97 (heartbeat; INV guard.writes; src/a.py il_by_file CLAUDE.md');
@@ -252,6 +298,15 @@ async function selftest() {
     // boundary: L10 is inside a 10-line file, L11 is not
     ok(resolveAnchors(view([{ id: 'n', ev: 'src/a.py L10' }]), decl).failures.length === 0, 'last line resolves');
     ok(resolveAnchors(view([{ id: 'n', ev: 'src/a.py L11' }]), decl).failures.length === 1, 'one past EOF fails');
+    // the SECOND range is judged too, in every spelling (src/a.py has 10 lines); a possible note only reports
+    for (const s of ['src/a.py:3,30', 'src/a.py:3, 30', 'src/a.py:3–30', 'src/a.py L3-5, 30', 'src/a.py L3-5, L30', 'src/a.py L3-999.', 'src/a.py:999.', 'src/a.py:999 - 2026-11-01 裁定', 'src/a.py L999 – 2026-11-01'])
+      ok(resolveAnchors(view([{ id: 'n', ev: s }]), decl).failures.map((f) => f.code).join() === 'anchor-out-of-range', `"${s}" must fail`);
+    r = resolveAnchors(view([{ id: 'n', ev: 'src/a.py:3, 300 rows read' }]), decl);
+    ok(r.failures.length === 0 && r.unread.length === 1, `a number that may belong to a note is reported, not failed (failures ${r.failures.length}, unread ${r.unread.length})`);
+    for (const s of ['src/a.py:3, 300行', 'src/a.py L3, 300行'])
+      { r = resolveAnchors(view([{ id: 'n', ev: s }]), decl); ok(r.failures.length === 0 && r.unread.length === 1, `"${s}" is reported, not failed`); }
+    r = resolveAnchors(view([{ id: 'n', ev: 'src/a.py:3 (3 rows)' }]), decl);
+    ok(r.failures.length === 0 && r.unread.length === 0, 'a counted note after the range is silent');
     // outside root is reported, never FAIL
     r = resolveAnchors(view([{ id: 'n', ev: 'Z:/elsewhere/f.py L1' }]), decl);
     ok(r.failures.length === 0 && r.outsideRoot.length === 1, 'outside-root reported, not FAIL');

@@ -182,6 +182,20 @@ layout per artifact; never transplant it.
   2026-11-11. The closing sweep catches it through
   `clearanceWarnings()`: L10 `fan-mixed` compares the drawn stroke, dash and
   marker. A hit is a reroute, never an accepted warning.
+- **R17 One move, one line, and who sets it going.** The same move between
+  the same two boxes, set going by the same one, is drawn once with what goes
+  over it listed. Where people, AI, programs and a clock share the work, the
+  lines say who sets them going, by a letter in a shape (人・AI・程・時・？), not a colour; the pusher
+  of most lines is said once in the caption and only the others are marked
+  (R4's rule for status). Shapes and wording:
+  `skills/diagram-authoring/references/notation-precision.md` §1. This is no pictogram under R7: it
+  sits on a line and carries meaning.
+- **R18 Where a person must look, and what they see.** At most three places
+  carry 必看 (white on dark), each with what goes wrong when nobody looks
+  (「不看：…」); a check by a person that is still to be done is one of them, not
+  a grey remark. A line that needs a person says why in a few words. An eye
+  marks the boxes someone looks at, when the drawing also holds boxes that
+  only keep or pass things on. Tests and limits: the same §1 as R17.
 
 ## Boundary (D-071, user ruling 2026-10-23)
 

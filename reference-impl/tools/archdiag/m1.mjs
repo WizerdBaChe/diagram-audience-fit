@@ -10,7 +10,7 @@
 // plus view-pages/diagram-authoring/ as a floor for pages that have no envelope.
 //
 // What it does, per folder: hash every file directly in the folder, run every
-// *.build.mjs there that imports an archdiag module, hash again, and report
+// *.build.mjs there whose code names archdiag (any other is named in a WARN), hash again, and report
 // each file whose bytes changed, that appeared, or that disappeared.
 // The baseline is the bytes on disk before the run. So that a drifted page left
 // uncommitted cannot become its own baseline, an .html or .snapshot.json that
@@ -34,13 +34,16 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { withoutComments } from './js-scan.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOME = path.resolve(HERE, '..', '..');
 const FLOOR = path.join(HOME, 'view-pages', 'diagram-authoring');
-// any archdiag module, not only index.mjs: owner-view builds import route.mjs /
-// emit.mjs directly and were outside M1 until 2026-11-07 (7 builds)
-const IMPORTS_ARCHDIAG = /archdiag\/[\w.-]+\.mjs['"]/;
+// Any script whose CODE names archdiag, however it builds the import path
+// (`'…/archdiag/route.mjs'`, `path.join(…, 'archdiag', 'index.mjs')`, `LIB + 'index.mjs'`).
+// The old test wanted the whole specifier in one string: seven owner-view builds were
+// outside M1 until 2026-11-07, and a path.join import still was, silently (outside review A6).
+const usesArchdiag = (src) => /archdiag/.test(withoutComments(src));
 const FLAGS = new Set(['--restore', '--list', '-h', '--help']);
 
 const argv = process.argv.slice(2);
@@ -89,7 +92,7 @@ function snapshot(dir) {
 }
 
 function gitDirty(dir) {
-  const r = spawnSync('git', ['-C', dir, 'status', '--porcelain', '--', '.'], { encoding: 'utf8' });
+  const r = spawnSync('git', ['--no-optional-locks', '-C', dir, 'status', '--porcelain', '--', '.'], { encoding: 'utf8' });
   if (r.status !== 0) return null;
   return r.stdout.split('\n').filter(Boolean);
 }
@@ -100,7 +103,9 @@ if (disc.error) { incomplete++; console.log(`m1 WARN discovery failed (${disc.er
 for (const m of disc.malformed) { incomplete++; console.log(`m1 WARN malformed archview envelope (its page is not covered): ${m}`); }
 for (const v of disc.duplicates) { incomplete++; console.log(`m1 WARN duplicate archview envelopes for ${v} (system-hmi drops both; its page is not covered)`); }
 
-const dirs = new Map([[norm(FLOOR), FLOOR]]);
+const dirs = new Map();
+if (fs.existsSync(FLOOR)) dirs.set(norm(FLOOR), FLOOR);
+else console.log(`m1 note: no ${FLOOR.replace(/\\/g, '/')} here; only folders named by an archview envelope are checked`);
 for (const o of disc.outputs) {
   const d = path.dirname(path.resolve(o));
   if (fs.existsSync(d)) dirs.set(norm(d), d);
@@ -116,7 +121,11 @@ const retiredBuilds = new Set(disc.retired.map((o) => norm(path.join(path.dirnam
 const plan = [...dirs.values()].sort().map((dir) => ({
   dir,
   builds: fs.readdirSync(dir).filter((n) => n.endsWith('.build.mjs'))
-    .filter((n) => IMPORTS_ARCHDIAG.test(fs.readFileSync(path.join(dir, n), 'utf8')))
+    .filter((n) => {
+      if (usesArchdiag(fs.readFileSync(path.join(dir, n), 'utf8'))) return true;
+      console.log(`m1 WARN not run, its code never names archdiag: ${path.join(dir, n).replace(/\\/g, '/')}`);
+      return false;
+    })
     .filter((n) => {
       if (!retiredBuilds.has(norm(path.join(dir, n)))) return true;
       console.log(`m1 skip retired: ${path.join(dir, n).replace(/\\/g, '/')} (envelope retired: true)`);
@@ -130,6 +139,7 @@ for (const o of disc.outputs) {
     console.log(`m1 WARN no ${stem}.build.mjs beside ${o}: M1 does not rebuild this page (built by another tool?)`);
 }
 
+if (!plan.length) { console.log('m1: no folder to check (no view-pages/diagram-authoring and no archview envelope found)'); process.exit(2); }
 console.log(`m1: ${disc.outputs.length} archview envelope(s) -> ${plan.length} folder(s), ${plan.reduce((n, p) => n + p.builds.length, 0)} build(s)`);
 if (args.has('--list')) {
   for (const p of plan) console.log(`  ${p.dir.replace(/\\/g, '/')}\n    ${p.builds.join('\n    ') || '(no archdiag build script)'}`);
