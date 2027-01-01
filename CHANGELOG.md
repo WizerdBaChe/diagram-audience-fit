@@ -13,7 +13,8 @@ pages and their rebuild hashes are those of v1.6.0.
   `push` (`human`, `ai`, `code`, `clock`, `unknown`), `why`, `carries`, `times`; node or edge `must` (at most three in
   a view; prints what goes wrong when nobody looks); node `seen`. The page adds a legend for the marks it uses.
   New warnings L18 `repeated-line` and L19 (marks used so often that they say nothing). The router keeps a big
-  label off its own line's turns, ends and hops when it can. A model without these fields keeps its page bytes. The
+  label off its own line's turns, ends and hops when it can. A model without these fields keeps its page bytes
+  (one other change moves bytes: a container that declares a `role` now carries it as an attribute, nothing drawn). The
   drawn text (人, 程, 時, 必看, 不看：, the legend) is Chinese and fixed in `emit.mjs`.
 - **Rules:** `notation-precision.md` §1 (who sets it going, why a person, must look, seen) and §2 (one move, one line);
   audience-fit R17 and R18 say the same for reader editions.
@@ -21,7 +22,8 @@ pages and their rebuild hashes are those of v1.6.0.
   lines", and a four-line reason (why this view, why not the other) for a figure that matters.
 - **Moved files (upgrade note):** `representation-models.md` and `view-integrity-checks.md` are now under
   `skills/diagram-authoring/references/` (before: `skills/product-design-thinking/references/`). Replace the whole
-  `diagram-authoring` folder; the skill stops when either file is missing there.
+  `diagram-authoring` folder together with `audience-fit`, both tools and `rules/` (`AGENTS.md`, install table); the
+  skill stops when either file is missing there.
 - **Defects reported by an outside review (2026-12-24), fixed at the origin:** archdiag: evidence anchors read every
   range of a citation and name one they cannot read; two pages that would share one envelope id are refused; container
   changes reach the model diff; a container's declared role survives to the page check; `m1.mjs` and `rev-ab.mjs` find
@@ -29,16 +31,17 @@ pages and their rebuild hashes are those of v1.6.0.
   `rev-copy.mjs`, `js-scan.mjs`, `m1-selftest.mjs`). afgate: `id-like` nouns such as `SHA-256` WARN and no longer FAIL;
   `sums` reads Markdown tables without outer pipes and HTML tables with colspan or nesting, and WARNs when it could not
   recompute a total; `2026.8.1` is a date; `--allow` matches with or without thousands separators; line numbers are the
-  file's own.
+  file's own, and a page written on one line gives the findings of the same page on many lines. The envelope no longer
+  writes `watched_by`.
 - **Also from the origin:** both skills shortened (general advice cut, procedures kept); `shots.py` saves one picture per
   view of a built page; `figure-self-read.md` covers pictures the user sent; new part-principles on content versus
-  staging motion, phones and narrow screens, and settling a text before its versions.
+  staging motion, who acts a motion out, one base board built up over pages, and settling a text before its versions.
 - **README:** one new figure (`docs/assets/marks.png`, from `docs/assets/marks.build.mjs`). The self-portrait still draws
   the v1.0.0 file structure.
-- **Shipped files:** 53 → 57 under `reference-impl/`. Unshipped referenced paths 106 → 116 (`verify/unshipped_paths.txt`).
+- **Shipped files:** 53 → 57 under `reference-impl/`. Unshipped referenced paths 106 → 110 (`verify/unshipped_paths.txt`).
 - **Outbound edits** (BUILD-SPEC §9 items 1, 2, 3): the second outside reader's name and item id, one short session id,
   and the name of a research folder.
-- **Not run this release:** `viewer-check.mjs`, and the in-page check on the three example pages.
+- **Not run this release:** `viewer-check.mjs`, and the in-page check on the three example pages (it was run on the new README figure).
 
 ## v1.6.0 — 2026-12-10
 

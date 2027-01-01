@@ -10,12 +10,15 @@
   session, paired reader delivery) are process only.
 - **What was run:** Windows 11, Node 24.22.1, Python 3.12.7, git. The recorded results are
   `verify/controls_run.txt`; what was not run or not claimed is in `docs/EVIDENCE.md`.
-- **Network and side effects:** no network calls; `archdiag/anchors.mjs` spawns `git`, `archdiag/m1.mjs`
+- **Network and side effects:** no network calls; `tools/archdiag/anchors.mjs` spawns `git`, `tools/archdiag/m1.mjs`
   spawns `python` (against an unshipped origin tool), `git` and `node`; the self-tests start a copy of
   their own runtime (`afgate.py --selftest` runs itself to check exit codes, `flow-selftest.mjs` runs
-  `node topology.mjs`); `archdiag/rev-ab.mjs` (an origin maintenance tool; only its `--selftest` runs
+  `node topology.mjs`, `m1-selftest.mjs` runs `node` and `git` on throwaway folders);
+  `tools/archdiag/shots.py` (run by hand only) drives an installed Chrome through Python Playwright and writes
+  pictures; `tools/archdiag/rev-ab.mjs` with `rev-copy.mjs` (an origin maintenance tool; only its `--selftest` runs
   here) spawns `node` builds and `git`, may launch a headless browser for overlays, writes and removes
-  `_revab-*` copies beside each build and restores a tracked file it touched with `git checkout --`;
+  `_revab-*` copies beside each build and puts back, from the bytes it held in memory, any file there it
+  overwrote (no `git checkout` since v1.7.0);
   `reference-impl/tools/archdiag/viewer-check.mjs` (not run by the acceptance script) drives a headless browser through a
   Playwright install named by `ARCHDIAG_PLAYWRIGHT` (default: the unshipped sibling `tools/ui-shot`)
   and exits 2 without it;
@@ -63,7 +66,7 @@ The tree under `reference-impl/` maps 1:1 onto a `~/.claude` home:
 
 | repo path | install to | needed for |
 |---|---|---|
-| `reference-impl/skills/diagram-authoring/` | `~/.claude/skills/diagram-authoring/` | the diagram skill, with its view selection and integrity checks (`references/representation-models.md`, `references/view-integrity-checks.md`; before v1.7.0 these two sat under `skills/product-design-thinking/references/`). Replace the whole folder when upgrading, then ask your user before removing the two old copies: the skill reads only the new place and stops when either file is missing there |
+| `reference-impl/skills/diagram-authoring/` | `~/.claude/skills/diagram-authoring/` | the diagram skill, with its view selection and integrity checks (`references/representation-models.md`, `references/view-integrity-checks.md`; before v1.7.0 these two sat under `skills/product-design-thinking/references/`). Upgrade from v1.6.0 or older: replace this folder, `skills/audience-fit/`, `tools/archdiag/`, `tools/audience-fit-gate/` and the copied `rules/` together (the older `tools/archdiag/envelope.mjs` still looks for the view table at the old path), keep anything your user changed in them, and only then ask your user before removing the two old copies. The skill stops when either file is missing in the new place |
 | `reference-impl/skills/audience-fit/` | `~/.claude/skills/audience-fit/` | the audience-fit skill |
 | `reference-impl/skills/ux-walkthrough/references/decision-point-contract.md` | same path under `~/.claude` | audience-fit mode B |
 | `reference-impl/skills/diagram-authoring/references/audit-ideal-first.md` | inside the installed `diagram-authoring/references/` | audit mode's "ideal first, then compare" procedure (SKILL.md links to it; install it with the skill) |
@@ -94,7 +97,7 @@ scripts import `../../tools/archdiag/*.mjs` relative to `view-pages/diagram-auth
 ## What not to adopt
 
 Mentions of hooks, a browser-pane protocol, a process ledger, `ops/*` files and "user ruling" are the
-origin environment's mechanisms and decision records. Read them as the reason a rule exists. The 116
+origin environment's mechanisms and decision records. Read them as the reason a rule exists. The 110
 paths listed in `verify/unshipped_paths.txt` are not shipped; none is needed to run the library, the
 gate or the examples (`tools/archdiag/m1.mjs` is the one shipped file that needs them).
 

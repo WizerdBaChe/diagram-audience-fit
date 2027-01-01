@@ -49,10 +49,10 @@ inputs, each two-sided with both asserted values printed; `rules/verification-la
   and every excluded name on the list must all fire: at least 3 plus the number of excluded names;
   this run: 15 hits, 5 excluded names) and then reports 0 hits on the repo. The screen and its
   name list are the maintainer's and not shipped. The declared edits are in spec §9.
-- **M8 Unshipped references.** 116 origin paths are listed as mentioned but not shipped
+- **M8 Unshipped references.** 110 origin paths are listed as mentioned but not shipped
   (`verify/unshipped_paths.txt`: `verify/list_unshipped.py` plus the maintainer's path census, which
-  since v1.4.0 also indexes the origin's `view-pages/`; about five entries are files that do ship under
-  `reference-impl/` but are cited from the repo root, so the list over-counts slightly). v1.3.0 listed
+  since v1.4.0 also indexes the origin's `view-pages/`; files that do ship are left out since v1.7.0,
+  before that about five were listed by mistake). v1.3.0 listed
   56. The count is higher than the
   2026-10-24 edition's 43 because four reference files were added and they cite further records; v1.0.2
   adds two writing-norm notes the audience-fit skill now cites (de-ai-flavor check 12 states its
@@ -127,7 +127,7 @@ inputs, each two-sided with both asserted values printed; `rules/verification-la
 - **Who sets a line going; must look (v1.7.0).** An outside system map marked each line with its pusher and
   drew 72 readable lines for 41 distinct moves. Tried on two drawings of an origin site first: marking all
   14 lines read as noise, so the majority is said once in the caption. The owner accepted the look on those
-  pictures (2027-01-01); drawings issued before are not redrawn. → `tools/archdiag/MAINTENANCE.md`
+  trial pictures (2027-01-01; the tags then sat a few px lower); drawings issued before are not redrawn. → `tools/archdiag/MAINTENANCE.md`
   2027-01-01 logs, `skills/diagram-authoring/references/notation-precision.md` §1.
 - **afgate apparatus split.** The first `voice` run on an accepted owner view raised 6 FAILs, all
   inside the provenance block and aggregation table the skill itself mandates; `voice` now rules only
@@ -183,7 +183,8 @@ does not. Line numbers are at this release's commit (paths under `reference-impl
 ## Not claimed
 
 - Appearance: no example page in this repo was visually re-checked for this release (the README marks figure was read by
-  the model, and the same marks were accepted by the owner on other drawings); the origin's
+  the model; the owner accepted the look of the marks on an overlay trial of two other drawings, 2027-01-01, not yet on
+  a drawing made by the library itself); the origin's
   human gates applied to the originals only. The README workflow figure (zh-TW) was seen and accepted
   by the owner on 2026-11-05; its English edition was read by the model only.
 - Other platforms or runtimes: only Windows 11, Node 24.22.1, Python 3.12.7 were run.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // docs/assets/marks.build.mjs — the README figure "who sets it going, where to look" (marks added in v1.7.0).
 //   node docs/assets/marks.build.mjs <out.html>
-// A made-up four-box example, drawn by the shipped library with nothing added by hand: build_assets.py crops its
+// A made-up example, drawn by the shipped library with nothing added by hand: build_assets.py crops its
 // figure and legend into marks.png. The page itself is not committed.
 import path from 'node:path';
 import { build } from '../../reference-impl/tools/archdiag/index.mjs';

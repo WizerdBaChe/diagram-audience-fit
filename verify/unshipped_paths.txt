@@ -47,7 +47,6 @@ outputs/vault-registry-design-20261129	<- skills/diagram-authoring/references/au
 outputs/wiring-convergence-20261126	<- rules/deliverable-doc-refs.md
 outputs/wiring-convergence-20261126/交接單_接線收斂六步施工_20261126.md	<- rules/deliverable-doc-refs.md
 references/audience-fit-ux-gap-review-2026-09-07.md	<- skills/audience-fit/references/ui-copy-stance.md
-references/audit-ideal-first.md	<- AGENTS.md, docs/BUILD-SPEC.md, docs/EVIDENCE.md, llms.txt, skills/diagram-authoring/SKILL.md, skills/diagram-authoring/references/representation-models.md, skills/diagram-authoring/references/view-integrity-checks.md
 references/claude-config-decisions.md	<- rules/layout-convergence.md
 references/design-axes/reader-vocab.md	<- references/design-axes/part-principles.md
 references/design-axes/rulings_design-axes.md	<- references/design-axes/part-principles.md
@@ -76,11 +75,6 @@ skills/product-design-thinking/references/document-ladder.md	<- skills/diagram-a
 skills/synced	<- tools/archdiag/MAINTENANCE.md
 skills/ux-walkthrough/references/calibration-2026-09-07.md	<- skills/ux-walkthrough/references/decision-point-contract.md
 skills/ux-walkthrough/references/usability-evidence.md	<- skills/ux-walkthrough/references/decision-point-contract.md
-tools/archdiag/anchors.mjs	<- THIRD_PARTY_NOTICES.md, docs/EVIDENCE.md, docs/self-portrait/refs.json, docs/self-portrait/self-audit.build.mjs, tools/archdiag/anchors.mjs
-tools/archdiag/m1.mjs	<- AGENTS.md, docs/DEVELOPER.md, docs/self-portrait/refs.json, tools/archdiag/MAINTENANCE.md, tools/archdiag/m1.mjs
-tools/archdiag/rev-ab.mjs	<- tools/archdiag/MAINTENANCE.md, tools/archdiag/rev-ab.mjs
-tools/archdiag/vendor/archify-geometry.mjs	<- THIRD_PARTY_NOTICES.md, docs/self-portrait/refs.json, tools/archdiag/vendor/archify-geometry.mjs
-tools/audience-fit-gate/vendor/term_match.py	<- docs/self-portrait/refs.json
 tools/carriers/pptx-explainer/gates.py	<- references/design-axes/part-principles.md
 tools/cross-index/tests/test_glob_properties.py	<- rules/verification-ladder.md
 tools/design-axes-mount/parity_census.py	<- skills/diagram-authoring/SKILL.md, skills/diagram-authoring/references/view-integrity-checks.md, tools/archdiag/schema.mjs
@@ -114,4 +108,4 @@ view-pages/diagram-authoring/memory-compaction-audit-f1.html	<- tools/archdiag/M
 view-pages/diagram-authoring/monitoring-audit-f1.build.mjs	<- skills/diagram-authoring/references/carrier-playbook.md
 view-pages/diagram-authoring/mvlab-sync-audit-f1.html	<- tools/archdiag/MAINTENANCE.md
 view-pages/diagram-authoring/prism-audit-f2.build.mjs	<- tools/archdiag/README.md, tools/archdiag/emit.mjs
-total: 116
+total: 110

@@ -38,7 +38,7 @@ diagram-audience-fit/
     ├── run_controls.py           機器驗收（每項同時跑會過／不會過兩種輸入）
     ├── controls_run.txt          我們這邊的執行紀錄（從乾淨 clone 跑）
     ├── list_unshipped.py         產生「沒附路徑」清單
-    └── unshipped_paths.txt       原檔提到但沒附的 116 個路徑
+    └── unshipped_paths.txt       原檔提到但沒附的 110 個路徑
 ```
 
 ## 元件與呼叫關係
@@ -113,7 +113,7 @@ flowchart TB
 | `flow-selftest.mjs` | 流程圖、跳線與標記的雙向校準 |
 | `m1.mjs`（自測 `m1-selftest.mjs`） | 收據回歸；需要原環境另一個元件，這裡跑不起來 |
 | `rev-ab.mjs`（加 `rev-copy.mjs`、`js-scan.mjs`） | 路由器改版對照：所有建置用新舊兩版各跑一次，每條變動的線都要有警告類別解釋；靠 `m1.mjs --list`，這裡同樣跑不起來 |
-| `vendor/archify-geometry.mjs` | 借用的幾何函式（MIT，見 THIRD_PARTY_NOTICES） |
+| `tools/archdiag/vendor/archify-geometry.mjs` | 借用的幾何函式（MIT，見 THIRD_PARTY_NOTICES） |
 
 ## 環境需求
 
@@ -151,7 +151,7 @@ python -X utf8 verify/run_controls.py reference-impl <一個還不存在的新�
 - `tools/archdiag/m1.mjs` 需要原環境另一個元件（沒附），在這裡跑不起來。
 - 模型裡有指向不存在節點的連線時，建置會失敗，路由器會點名是哪張圖、哪條連線、缺哪個 id（v1.0.2 起；之前是 `TypeError` 崩潰，規格 A3）。
 - 兩個檢查工具還沒修的已知缺口（設計層級，不是計算錯誤）列在 `docs/EVIDENCE.md` 的 Not claimed。
-- 原檔中提到的 116 個路徑**沒有附**（其他 skill、規則索引、審查紀錄、提案單、幾支別的檢查工具）；跑程式庫、檢查工具、範例都不需要它們。清單在 `verify/unshipped_paths.txt`。
+- 原檔中提到的 110 個路徑**沒有附**（其他 skill、規則索引、審查紀錄、提案單、幾支別的檢查工具）；跑程式庫、檢查工具、範例都不需要它們。清單在 `verify/unshipped_paths.txt`。
 - 文中的 hook、瀏覽器面板規則、決策紀錄、「使用者裁定」是原環境的機制，讀成「為什麼這樣設計」，不是你也得照做的規則。
 - 範例是原環境某個產品（一個貼文媒體下載工具）的稽核頁，內容與你無關，看的是做法與重畫前後的取捨。
 - 相對原檔的修改都逐條列在規格第 9 節（其餘逐位元組相同），主要是：外部交流對象的名稱與編號、一個 session 編號與本機分析頁路徑、原環境專案資料夾的磁碟根目錄改成 `<projects>`（工具類專案名與檔名保留）、家目錄路徑改成 `~/.claude`、研究專案的出處改寫成中性說法（日期與教訓編號保留）、作者個人寫作筆記的一節與指向它的一句不隨附、維護步驟 M7 裡維護者本機分享資料夾的位置改成「下一次發布」。逐條見規格第 9 節。
