@@ -1,4 +1,4 @@
-# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2027-01-01; fresh git clone of 8ce0ac3 (v1.8.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7; git 2.55.0)
+# python -X utf8 verify/run_controls.py reference-impl <new-scratch-dir>   (2027-01-01; fresh git clone of 6806b1b (v1.8.0 content); HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an empty scratch folder; Windows 11; node v24.22.1; Python 3.12.7; git 2.55.0)
 # shipped page sha256 (before the run): the owner view and the flowchart specimen equal the A2 rebuilt hashes below (3b773da1, 068db0d1); the shipped audit page (989f5b0f, the origin's frozen edition without the viewer) does NOT: its rebuild is 6e2bb45c (docs/EVIDENCE.md M1)
 ## run 1: empty home
 A2 built flowchart-notation-demo.build.mjs exit=0
